@@ -17,6 +17,7 @@
 #include "msm_prop.h"
 #include "sde_kms.h"
 #include "sde_fence.h"
+#include "mi_sde_connector.h"
 #include "dsi_display.h"
 #include "sde_connector_lsr.h"
 
@@ -853,6 +854,7 @@ struct sde_connector {
 	int dpms_mode;
 	int lp_mode;
 	int last_panel_power_mode;
+	int max_esd_check_power_mode;
 	struct device *sysfs_dev;
 
 	struct msm_property_info property_info;
@@ -930,6 +932,11 @@ struct sde_connector {
 	struct sde_misr_sign previous_misr_sign;
 
 	bool hwfence_wb_retire_fences_enable;
+
+	/* xiaomi add */
+	struct mi_sde_cdev *mi_cdev;
+	struct mi_layer_flags mi_layer_flags;
+	u32 qsync_min_fps_index;
 
 	u32 max_mode_width;
 	bool shared;
@@ -1595,6 +1602,7 @@ void sde_connector_schedule_status_work(struct drm_connector *conn, bool en);
  * @skip_pre_kickoff: flag to skip_pre_kickoff
  */
 void sde_connector_report_panel_dead(struct sde_connector *conn, bool skip_pre_kickoff);
+void sde_connector_update_panel_dead(struct drm_connector *conn, bool is_dead);
 
 /**
  * sde_connector_helper_reset_properties - reset properties to default values in

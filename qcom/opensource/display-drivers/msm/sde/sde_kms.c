@@ -59,6 +59,8 @@
 #include "sde_connector.h"
 #include "sde_vm.h"
 #include "sde_fence.h"
+#include "mi_disp_print.h"
+#include "mi_dsi_display.h"
 #include "sde_cesta.h"
 #include "sde_loopback.h"
 #include "sde_kms.h"
@@ -842,11 +844,13 @@ static int _sde_kms_release_shared_buffer(unsigned long mem_addr,
 		return -EINVAL;
 	}
 
-	/* leave ramdump memory only if base address matches */
-	if (ramdump_base == mem_addr &&
-			ramdump_buffer_size <= splash_buffer_size) {
-		mem_addr +=  ramdump_buffer_size;
-		splash_buffer_size -= ramdump_buffer_size;
+	if (mi_dsi_display_ramdump_support()) {
+		/* leave ramdump memory only if base address matches */
+		if (ramdump_base == mem_addr &&
+				ramdump_buffer_size <= splash_buffer_size) {
+			mem_addr +=  ramdump_buffer_size;
+			splash_buffer_size -= ramdump_buffer_size;
+		}
 	}
 
 	pfn_start = mem_addr >> PAGE_SHIFT;

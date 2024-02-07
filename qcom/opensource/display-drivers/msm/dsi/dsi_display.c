@@ -31,6 +31,13 @@
 #include "dsi_hfi.h"
 #include "hfi_kms.h"
 
+#include "mi_disp_feature.h"
+#include "mi_dsi_display.h"
+#include "mi_disp_print.h"
+#include "mi_disp_lhbm.h"
+#include "mi_panel_id.h"
+#include "mi_disp_event.h"
+
 #define to_dsi_display(x) container_of(x, struct dsi_display, host)
 #define INT_BASE_10 10
 
@@ -1109,6 +1116,11 @@ int dsi_display_check_status(struct drm_connector *connector, void *display,
 	}
 
 	if (status_mode == ESD_MODE_REG_READ) {
+		if (panel->esd_config.offset_cmd.count != 0) {
+			rc = mi_dsi_panel_write_cmd_set(panel, &panel->esd_config.offset_cmd);
+			if (rc)
+				DSI_ERR("failed to send esd offset cmd, rc=%d\n", rc);
+		}
 		rc = dsi_display_status_reg_read(dsi_display);
 	} else if (status_mode == ESD_MODE_SW_BTA) {
 		rc = dsi_display_status_bta_request(dsi_display);
@@ -1149,7 +1161,51 @@ release_panel_lock:
 	return rc;
 }
 
-static int dsi_display_ctrl_get_host_init_state(struct dsi_display *dsi_display,
+char *mi_dsi_display_get_cmdline_panel_info(struct dsi_display *display)
+{
+	char *buffer = NULL, *buffer_dup = NULL;
+	char *pname = NULL;
+	char *panel_info = NULL;
+	int index = DSI_PRIMARY;
+
+	if (!display) {
+		DISP_ERROR("Invalid params\n");
+		return NULL;
+	}
+
+	if (!strcmp(display->display_type, "primary")) {
+		index = DSI_PRIMARY;
+	} else if (!strcmp(display->display_type, "secondary")) {
+		index = DSI_SECONDARY;
+	} else {
+		DISP_ERROR("Invalid display_type params\n");
+		return NULL;
+	}
+
+	buffer = kstrdup(boot_displays[index].boot_param, GFP_KERNEL);
+	if (!buffer)
+		return NULL;
+	buffer_dup = buffer;
+
+	buffer = strrchr(buffer, ',');
+	if (buffer && *buffer) {
+		pname = ++buffer;
+	} else {
+		goto exit;
+	}
+
+	buffer = strrchr(pname, ':');
+	if (buffer)
+		*buffer = '\0';
+
+	panel_info = kstrdup(pname, GFP_KERNEL);
+
+exit:
+	kfree(buffer_dup);
+	return panel_info;
+}
+
+int dsi_display_ctrl_get_host_init_state(struct dsi_display *dsi_display,
 		bool *state)
 {
 	struct dsi_display_ctrl *ctrl;
@@ -1168,7 +1224,7 @@ static int dsi_display_ctrl_get_host_init_state(struct dsi_display *dsi_display,
 	return rc;
 }
 
-static int dsi_display_cmd_rx(struct dsi_display *display,
+int dsi_display_cmd_rx(struct dsi_display *display,
 			      struct dsi_cmd_desc *cmd)
 {
 	struct dsi_display_ctrl *m_ctrl = NULL;
@@ -1505,6 +1561,8 @@ int dsi_display_set_power(struct drm_connector *connector,
 		return -EINVAL;
 	}
 
+	mutex_lock(&display->panel->mi_cfg.doze_lock);
+
 	switch (power_mode) {
 	case SDE_MODE_DPMS_LP1:
 		if (display->panel->power_mode == SDE_MODE_DPMS_LP2) {
@@ -1532,7 +1590,14 @@ int dsi_display_set_power(struct drm_connector *connector,
 
 		break;
 	case SDE_MODE_DPMS_OFF:
+		if (mi_disp_lhbm_fod_enabled(display->panel))
+			mi_disp_lhbm_fod_allow_tx_lhbm(display, false);
+		mi_disp_feature_event_notify_by_type(mi_get_disp_id(display->display_type),
+			MI_DISP_EVENT_POWER, sizeof(power_mode), power_mode);
+		mutex_unlock(&display->panel->mi_cfg.doze_lock);
+		return rc;
 	default:
+		mutex_unlock(&display->panel->mi_cfg.doze_lock);
 		return rc;
 	}
 
@@ -1540,9 +1605,13 @@ int dsi_display_set_power(struct drm_connector *connector,
 	DSI_DEBUG("Power mode transition from %d to %d %s",
 			display->panel->power_mode, power_mode,
 			rc ? "failed" : "successful");
-	if (!rc)
+	if (!rc) {
 		display->panel->power_mode = power_mode;
+		mi_disp_feature_event_notify_by_type(mi_get_disp_id(display->display_type),
+			MI_DISP_EVENT_POWER, sizeof(power_mode), power_mode);
+	}
 
+	mutex_unlock(&display->panel->mi_cfg.doze_lock);
 	return rc;
 }
 
@@ -3961,6 +4030,7 @@ int dsi_host_transfer_sub(struct mipi_dsi_host *host, struct dsi_cmd_desc *cmd,
 	}
 
 	dsi_display_set_cmd_tx_ctrl_flags(display, cmd);
+	mi_dsi_print_51_backlight_log(display->panel, cmd);
 
 	/*
 	 * Wait until any previous broadcast commands with ASYNC waits have been scheduled
@@ -6695,6 +6765,13 @@ static int dsi_display_bind(struct device *dev,
 		display->display_type = "primary";
 	}
 
+	rc = mi_disp_feature_attach_display(display,
+			mi_get_disp_id(display->display_type), MI_INTF_DSI);
+	if (rc)
+		DISP_ERROR("failed to attach %s %s display, rc=%d\n",
+			get_disp_id_name(mi_get_disp_id(display->display_type)),
+			get_disp_intf_type_name(MI_INTF_DSI), rc);
+
 	goto error;
 
 error_host_deinit:
@@ -6743,6 +6820,13 @@ static void dsi_display_unbind(struct device *dev,
 	}
 
 	mutex_lock(&display->display_lock);
+
+	rc = mi_disp_feature_detach_display(display,
+			mi_get_disp_id(display->display_type), MI_INTF_DSI);
+	if (rc)
+		DISP_ERROR("failed to detach %s %s display, rc=%d\n",
+			get_disp_id_name(mi_get_disp_id(display->display_type)),
+			get_disp_intf_type_name(MI_INTF_DSI), rc);
 
 	/* remove the display from the manager list */
 	dsi_display_manager_unregister(display);
@@ -9264,6 +9348,10 @@ int dsi_display_set_mode(struct dsi_display *display,
 			adj_mode.priv_info->clk_rate_hz);
 
 	memcpy(display->panel->cur_mode, &adj_mode, sizeof(adj_mode));
+	mi_disp_feature_event_notify_by_type(mi_get_disp_id(display->display_type),
+		MI_DISP_EVENT_FPS, sizeof(timing.refresh_rate), timing.refresh_rate);
+	mi_disp_feature_sysfs_notify(mi_get_disp_id(display->display_type),
+		MI_SYSFS_DYNAMIC_FPS);
 error:
 	mutex_unlock(&display->display_lock);
 	return rc;

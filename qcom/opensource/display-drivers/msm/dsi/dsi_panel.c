@@ -17,6 +17,12 @@
 #endif
 
 #include "dsi_panel.h"
+#include "mi_disp_feature.h"
+#include "mi_disp_parser.h"
+#include "mi_disp_print.h"
+#include "mi_panel_id.h"
+#include "mi_dsi_display.h"
+#include "mi_disp_event.h"
 #include "dsi_ctrl_hw.h"
 #include "dsi_parser.h"
 #include "sde_dbg.h"
@@ -753,7 +759,7 @@ static int mipi_dsi_dcs_subtype_set_display_brightness(struct mipi_dsi_device *d
 	return mipi_dsi_dcs_write(dsi, bl_dcs_subtype, payload, sizeof(payload));
 }
 
-static int dsi_panel_update_backlight(struct dsi_panel *panel,
+int dsi_panel_update_backlight(struct dsi_panel *panel,
 	u32 bl_lvl)
 {
 	int rc = 0;
@@ -763,6 +769,11 @@ static int dsi_panel_update_backlight(struct dsi_panel *panel,
 	if (!panel || (bl_lvl > 0xffff)) {
 		DSI_ERR("invalid params\n");
 		return -EINVAL;
+	}
+
+	if (is_backlight_set_skip(panel, bl_lvl)) {
+		mi_dsi_panel_update_last_bl_level(panel, bl_lvl);
+		return 0;
 	}
 
 	dsi = &panel->mipi_device;
@@ -782,6 +793,9 @@ static int dsi_panel_update_backlight(struct dsi_panel *panel,
 
 	if (rc < 0)
 		DSI_ERR("failed to update dcs backlight:%d\n", bl_lvl);
+	else
+		mi_disp_feature_event_notify_by_type(mi_get_disp_id(panel->type),
+			MI_DISP_EVENT_51_BRIGHTNESS, sizeof(bl_lvl), bl_lvl);
 
 	if (unlikely(panel->bl_config.lp_mode))
 		dsi->mode_flags = mode_flags;
@@ -847,6 +861,13 @@ int dsi_panel_set_backlight(struct dsi_panel *panel, u32 bl_lvl)
 
 	if (panel->host_config.ext_bridge_mode)
 		return 0;
+
+	if (mi_get_panel_id(panel->mi_cfg.mi_panel_id) == M2_PANEL_PA &&
+	    panel->mi_cfg.feature_val[DISP_FEATURE_HBM] == FEATURE_ON && bl_lvl == 0) {
+		mi_dsi_update_51_mipi_cmd(panel, DSI_CMD_SET_MI_HBM_OFF, 0);
+		dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_HBM_OFF, false);
+		panel->mi_cfg.feature_val[DISP_FEATURE_HBM] = FEATURE_OFF;
+	}
 
 	DSI_DEBUG("backlight type:%d lvl:%d\n", bl->type, bl_lvl);
 	switch (bl->type) {
@@ -1442,6 +1463,18 @@ static int dsi_panel_parse_misc_host_config(struct dsi_host_common_cfg *host,
 		host->dma_sched_window = window;
 	DSI_DEBUG("[%s] DMA scheduling parameters Line: %d Window: %d\n", name,
 			host->dma_sched_line, host->dma_sched_window);
+
+	rc = utils->read_u32(utils->data, "qcom,mdss-dsi-clk-strength", &val);
+	if (!rc)
+		host->clk_strength = val;
+	else
+		host->clk_strength = 0;
+
+	rc = utils->read_u32(utils->data, "qcom,mdss-dsi-deemph-eq-strength", &val);
+	if (!rc)
+		host->deemph_eq_strength = val;
+	else
+		host->deemph_eq_strength = 0;
 
 	host->skip_pps_update = utils->read_bool(utils->data,
 					"qcom,mdss-dsi-panel-skip-pps-update");
@@ -2493,6 +2526,7 @@ const char *cmd_set_prop_map[DSI_CMD_SET_MAX] = {
 	"qcom,video-mode-switch-out-commands",
 	"qcom,cmd-mode-switch-in-commands",
 	"qcom,cmd-mode-switch-out-commands",
+	"qcom,mdss-dsi-panel-status-offset-command",
 	"qcom,mdss-dsi-panel-status-command",
 	"qcom,mdss-dsi-lp1-command",
 	"qcom,mdss-dsi-lp2-command",
@@ -2525,6 +2559,120 @@ const char *cmd_set_prop_map[DSI_CMD_SET_MAX] = {
 	"qcom,mdss-dsi-custom-on-command",
 	"qcom,mdss-dsi-roi-pre-command",
 	"qcom,mdss-dsi-roi-post-command",
+	/* xiaomi add start */
+	"mi,mdss-dsi-dimmingon-command",
+	"mi,mdss-dsi-dimmingoff-command",
+	"mi,mdss-dsi-hbm-on-command",
+	"mi,mdss-dsi-hbm-off-command",
+	"mi,mdss-dsi-hbm-fod-on-command",
+	"mi,mdss-dsi-hbm-fod-off-command",
+	"mi,mdss-dsi-doze-hbm-command",
+	"mi,mdss-dsi-doze-lbm-command",
+	"mi,mdss-dsi-doze-hbm-nolp-command",
+	"mi,mdss-dsi-doze-lbm-nolp-command",
+	"mi,mdss-dsi-flat-mode-on-command",
+	"mi,mdss-dsi-flat-mode-off-command",
+	"mi,mdss-dsi-flat-mode-on-sec-command",
+	"mi,mdss-dsi-flat-mode-off-sec-command",
+	"mi,mdss-dsi-flat-mode-read-pre-command",
+	"mi,mdss-dsi-flat-mode-off-read-pre-command",
+	"mi,mdss-dsi-dc-on-command",
+	"mi,mdss-dsi-dc-off-command",
+	"mi,mdss-dsi-local-hbm-white-1000nit-giron-pre-read-command",
+	"mi,mdss-dsi-local-hbm-white-1000nit-giroff-pre-read-command",
+	"mi,mdss-dsi-local-hbm-normal-white-1000nit-pre-command",
+	"mi,mdss-dsi-local-hbm-normal-white-1000nit-command",
+	"mi,mdss-dsi-local-hbm-normal-white-1000nit-em-cycle-16pulse-command",
+	"mi,mdss-dsi-local-hbm-hlpm-white-1000nit-command",
+	"mi,mdss-dsi-local-hbm-normal-white-750nit-command",
+	"mi,mdss-dsi-local-hbm-normal-white-750nit-em-cycle-16pulse-command",
+	"mi,mdss-dsi-local-hbm-normal-white-500nit-command",
+	"mi,mdss-dsi-local-hbm-normal-white-500nit-em-cycle-16pulse-command",
+	"mi,mdss-dsi-local-hbm-white-110nit-giron-pre-read-command",
+	"mi,mdss-dsi-local-hbm-white-110nit-giroff-pre-read-command",
+	"mi,mdss-dsi-local-hbm-normal-white-110nit-command",
+	"mi,mdss-dsi-local-hbm-normal-white-110nit-em-cycle-16pulse-command",
+	"mi,mdss-dsi-local-hbm-hlpm-white-110nit-command",
+	"mi,mdss-dsi-local-hbm-normal-green-500nit-command",
+	"mi,mdss-dsi-local-hbm-normal-green-500nit-em-cycle-16pulse-command",
+	"mi,mdss-dsi-local-hbm-off-to-normal-command",
+	"mi,mdss-dsi-local-hbm-off-to-normal-em-cycle-16pulse-command",
+	"mi,mdss-dsi-local-hbm-off-to-hbm-command",
+	"mi,mdss-dsi-local-hbm-off-to-hlpm-command",
+	"mi,mdss-dsi-local-hbm-off-to-llpm-command",
+	"mi,mdss-dsi-switch-page-command",
+	"mi,mdss-dsi-round-corner-on-command",
+	"mi,mdss-dsi-round-corner-off-command",
+	"mi,mdss-dsi-exit-90fps-timing-switch-command",
+	"mi,mdss-dsi-timing-switch-sec-command",
+	"mi,mdss-dsi-doze-to-off-command",
+	"mi,mdss-dsi-doze-param-read",
+	"mi,mdss-dsi-doze-param-read-end",
+	"mi,mdss-dsi-panel-build-id-read-command",
+	"mi,mdss-dsi-panel-build-id-sub-write1-command",
+	"mi,mdss-dsi-panel-build-id-sub-write2-command",
+	"mi,mdss-dsi-panel-build-id-sub-read-command",
+	"mi,mdss-dsi-panel-em-cycle-16pulse-on-command",
+	"mi,mdss-dsi-panel-em-cycle-16pulse-off-command",
+	"mi,mdss-dsi-panel-wp-read-command",
+	"mi,mdss-dsi-panel-wp-read-offset-command",
+	"mi,mdss-dsi-panel-flatmode-status-command",
+	"mi,mdss-dsi-panel-flatmode-status-offset-command",
+	"mi,mdss-dsi-panel-flatmode-status-offset-end-command",
+	"mi,mdss-dsi-dimming-8frame-command",
+	"mi,mdss-dsi-dimming-4frame-command",
+	"mi,mdss-dsi-auto-update-gamma-command",
+	"mi,mdss-dsi-dbi-bwg-500-1300nit-mode-command",
+	"mi,mdss-dsi-dbi-bwg-200-500nit-mode-command",
+	"mi,mdss-dsi-dbi-bwg-110-200nit-mode-command",
+	"mi,mdss-dsi-dbi-bwg-80-110nit-mode-command",
+	"mi,mdss-dsi-dbi-bwg-72-79nit-mode-command",
+	"mi,mdss-dsi-dbi-bwg-65-72nit-mode-command",
+	"mi,mdss-dsi-dbi-bwg-60-65nit-mode-command",
+	"mi,mdss-dsi-dbi-bwg-53-60nit-mode-command",
+	"mi,mdss-dsi-dbi-bwg-30-53nit-mode-command",
+	"mi,mdss-dsi-dbi-bwg-0-30nit-mode-command",
+	"mi,mdss-dsi-dbi-bwg-37-mode-command",
+	"mi,mdss-dsi-dbi-bwg-38-mode-command",
+	"mi,mdss-dsi-dbi-bwg-39-mode-command",
+	"mi,mdss-dsi-dbi-bwg-40-mode-command",
+	"mi,mdss-dsi-dbi-bwg-41-mode-command",
+	"mi,mdss-dsi-dbi-bwg-42-mode-command",
+	"mi,mdss-dsi-dbi-bwg-43-mode-command",
+	"mi,mdss-dsi-dbi-bwg-44-mode-command",
+	"mi,mdss-dsi-dbi-bwg-45-mode-command",
+	"mi,mdss-dsi-dbi-bwg-46-mode-command",
+	"mi,mdss-dsi-dbi-bwg-47-mode-command",
+	"mi,mdss-dsi-dbi-bwg-48-mode-command",
+	"mi,mdss-dsi-dbi-bwg-49-mode-command",
+	"mi,mdss-dsi-dbi-bwg-50-mode-command",
+	"mi,mdss-dsi-dbi-bwg-51-mode-command",
+	"mi,mdss-dsi-dbi-bwg-52-mode-command",
+	"mi,mdss-dsi-skip-source-500-1300nit-mode-command",
+	"mi,mdss-dsi-skip-source-200-500nit-mode-command",
+	"mi,mdss-dsi-skip-source-110-200nit-mode-command",
+	"mi,mdss-dsi-skip-source-80-110nit-mode-command",
+	"mi,mdss-dsi-skip-source-72-79nit-mode-command",
+	"mi,mdss-dsi-skip-source-65-72nit-mode-command",
+	"mi,mdss-dsi-skip-source-60-65nit-mode-command",
+	"mi,mdss-dsi-skip-source-53-60nit-mode-command",
+	"mi,mdss-dsi-skip-source-30-53nit-mode-command",
+	"mi,mdss-dsi-skip-source-0-30nit-mode-command",
+	"mi,mdss-dsi-force-update-frame-command",
+	"mi,mdss-dsi-peak-gamma-read-pre-command",
+	"mi,mdss-dsi-peak-gamma-command",
+	"mi,mdss-dsi-peak-gamma-read-pre-disable-command",
+	"mi,mdss-dsi-16pulse-command",
+	"mi,mdss-dsi-16pulse-no51-command",
+	"mi,mdss-dsi-32pulse-command",
+	"mi,mdss-dsi-32pulse-no51-command",
+	"mi,mdss-dsi-temperature-code-command",
+	"mi,mdss-dsi-temperature-lut1-command",
+	"mi,mdss-dsi-temperature-lut2-command",
+	"mi,mdss-dsi-temperature-lut3-command",
+	"mi,mdss-dsi-temperature-lutoff-command",
+	"mi,mdss-dsi-local-hbm-off-to-normal-em-cycle-32pulse-command",
+	/* xiaomi add end */
 };
 
 /**
@@ -2556,6 +2704,7 @@ const char *cmd_set_state_map[DSI_CMD_SET_MAX] = {
 	"qcom,video-mode-switch-out-commands-state",
 	"qcom,cmd-mode-switch-in-commands-state",
 	"qcom,cmd-mode-switch-out-commands-state",
+	"qcom,mdss-dsi-panel-status-offset-command-state",
 	"qcom,mdss-dsi-panel-status-command-state",
 	"qcom,mdss-dsi-lp1-command-state",
 	"qcom,mdss-dsi-lp2-command-state",
@@ -2588,6 +2737,120 @@ const char *cmd_set_state_map[DSI_CMD_SET_MAX] = {
 	"qcom,mdss-dsi-custom-on-command-state",
 	"qcom,mdss-dsi-roi-pre-command-state",
 	"qcom,mdss-dsi-roi-post-command-state",
+	/* xiaomi add start */
+	"mi,mdss-dsi-dimmingon-command-state",
+	"mi,mdss-dsi-dimmingoff-command-state",
+	"mi,mdss-dsi-hbm-on-command-state",
+	"mi,mdss-dsi-hbm-off-command-state",
+	"mi,mdss-dsi-hbm-fod-on-command-state",
+	"mi,mdss-dsi-hbm-fod-off-command-state",
+	"mi,mdss-dsi-doze-hbm-command-state",
+	"mi,mdss-dsi-doze-lbm-command-state",
+	"mi,mdss-dsi-doze-hbm-nolp-command-state",
+	"mi,mdss-dsi-doze-lbm-nolp-command-state",
+	"mi,mdss-dsi-flat-mode-on-command-state",
+	"mi,mdss-dsi-flat-mode-off-command-state",
+	"mi,mdss-dsi-flat-mode-on-sec-command-state",
+	"mi,mdss-dsi-flat-mode-off-sec-command-state",
+	"mi,mdss-dsi-flat-mode-read-pre-command-state",
+	"mi,mdss-dsi-flat-mode-off-read-pre-command-state",
+	"mi,mdss-dsi-dc-on-command-state",
+	"mi,mdss-dsi-dc-off-command-state",
+	"mi,mdss-dsi-local-hbm-white-1000nit-giron-pre-read-command-state",
+	"mi,mdss-dsi-local-hbm-white-1000nit-giroff-pre-read-command-state",
+	"mi,mdss-dsi-local-hbm-normal-white-1000nit-pre-command-state",
+	"mi,mdss-dsi-local-hbm-normal-white-1000nit-command-state",
+	"mi,mdss-dsi-local-hbm-normal-white-1000nit-em-cycle-16pulse-command-state",
+	"mi,mdss-dsi-local-hbm-hlpm-white-1000nit-command-state",
+	"mi,mdss-dsi-local-hbm-normal-white-750nit-command-state",
+	"mi,mdss-dsi-local-hbm-normal-white-750nit-em-cycle-16pulse-command-state",
+	"mi,mdss-dsi-local-hbm-normal-white-500nit-command-state",
+	"mi,mdss-dsi-local-hbm-normal-white-500nit-em-cycle-16pulse-command-state",
+	"mi,mdss-dsi-local-hbm-white-110nit-giron-pre-read-command-state",
+	"mi,mdss-dsi-local-hbm-white-110nit-giroff-pre-read-command-state",
+	"mi,mdss-dsi-local-hbm-normal-white-110nit-command-state",
+	"mi,mdss-dsi-local-hbm-normal-white-110nit-em-cycle-16pulse-command-state",
+	"mi,mdss-dsi-local-hbm-hlpm-white-110nit-command-state",
+	"mi,mdss-dsi-local-hbm-normal-green-500nit-command-state",
+	"mi,mdss-dsi-local-hbm-normal-green-500nit-em-cycle-16pulse-command-state",
+	"mi,mdss-dsi-local-hbm-off-to-normal-command-state",
+	"mi,mdss-dsi-local-hbm-off-to-normal-command-em-cycle-16pulse-state",
+	"mi,mdss-dsi-local-hbm-off-to-hbm-command-state",
+	"mi,mdss-dsi-local-hbm-off-to-hlpm-command-state",
+	"mi,mdss-dsi-local-hbm-off-to-llpm-command-state",
+	"mi,mdss-dsi-switch-page-command-state",
+	"mi,mdss-dsi-round-corner-on-command-state",
+	"mi,mdss-dsi-round-corner-off-command-state",
+	"mi,mdss-dsi-exit-90fps-timing-switch-command-state",
+	"mi,mdss-dsi-timing-switch-sec-command-state",
+	"mi,mdss-dsi-doze-to-off-command-state",
+	"mi,mdss-dsi-doze-param-read-state",
+	"mi,mdss-dsi-doze-param-read-end-state",
+	"mi,mdss-dsi-panel-build-id-read-command-state",
+	"mi,mdss-dsi-panel-build-id-sub-write1-command-state",
+	"mi,mdss-dsi-panel-build-id-sub-write2-command-state",
+	"mi,mdss-dsi-panel-build-id-sub-read-command-state",
+	"mi,mdss-dsi-panel-em-cycle-16pulse-on-command-state",
+	"mi,mdss-dsi-panel-em-cycle-16pulse-off-command-state",
+	"mi,mdss-dsi-panel-wp-read-command-state",
+	"mi,mdss-dsi-panel-wp-read-offset-command-state",
+	"mi,mdss-dsi-panel-flatmode-status-command-state",
+	"mi,mdss-dsi-panel-flatmode-status-offset-command-state",
+	"mi,mdss-dsi-panel-flatmode-status-offset-end-command-state",
+	"mi,mdss-dsi-dimming-8frame-command-state",
+	"mi,mdss-dsi-dimming-4frame-command-state",
+	"mi,mdss-dsi-auto-update-gamma-command-state",
+	"mi,mdss-dsi-dbi-bwg-500-1300nit-mode-command-state",
+	"mi,mdss-dsi-dbi-bwg-200-500nit-mode-command-state",
+	"mi,mdss-dsi-dbi-bwg-110-200nit-mode-command-state",
+	"mi,mdss-dsi-dbi-bwg-80-110nit-mode-command-state",
+	"mi,mdss-dsi-dbi-bwg-72-79nit-mode-command-state",
+	"mi,mdss-dsi-dbi-bwg-65-72nit-mode-command-state",
+	"mi,mdss-dsi-dbi-bwg-60-65nit-mode-command-state",
+	"mi,mdss-dsi-dbi-bwg-53-60nit-mode-command-state",
+	"mi,mdss-dsi-dbi-bwg-30-53nit-mode-command-state",
+	"mi,mdss-dsi-dbi-bwg-0-53nit-mode-command-state",
+	"mi,mdss-dsi-dbi-bwg-37-mode-command-state",
+	"mi,mdss-dsi-dbi-bwg-38-mode-command-state",
+	"mi,mdss-dsi-dbi-bwg-39-mode-command-state",
+	"mi,mdss-dsi-dbi-bwg-40-mode-command-state",
+	"mi,mdss-dsi-dbi-bwg-41-mode-command-state",
+	"mi,mdss-dsi-dbi-bwg-42-mode-command-state",
+	"mi,mdss-dsi-dbi-bwg-43-mode-command-state",
+	"mi,mdss-dsi-dbi-bwg-44-mode-command-state",
+	"mi,mdss-dsi-dbi-bwg-45-mode-command-state",
+	"mi,mdss-dsi-dbi-bwg-46-mode-command-state",
+	"mi,mdss-dsi-dbi-bwg-47-mode-command-state",
+	"mi,mdss-dsi-dbi-bwg-48-mode-command-state",
+	"mi,mdss-dsi-dbi-bwg-49-mode-command-state",
+	"mi,mdss-dsi-dbi-bwg-50-mode-command-state",
+	"mi,mdss-dsi-dbi-bwg-51-mode-command-state",
+	"mi,mdss-dsi-dbi-bwg-52-mode-command-state",
+	"mi,mdss-dsi-skip-source-500-1300nit-mode-command-state",
+	"mi,mdss-dsi-skip-source-200-500nit-mode-command-state",
+	"mi,mdss-dsi-skip-source-110-200nit-mode-command-state",
+	"mi,mdss-dsi-skip-source-80-110nit-mode-command-state",
+	"mi,mdss-dsi-skip-source-72-79nit-mode-command-state",
+	"mi,mdss-dsi-skip-source-65-72nit-mode-command-state",
+	"mi,mdss-dsi-skip-source-60-65nit-mode-command-state",
+	"mi,mdss-dsi-skip-source-53-60nit-mode-command-state",
+	"mi,mdss-dsi-skip-source-30-53nit-mode-command-state",
+	"mi,mdss-dsi-skip-source-0-53nit-mode-command-state",
+	"mi,mdss-dsi-force-update-frame-command-state",
+	"mi,mdss-dsi-peak-gamma-read-pre-command-state",
+	"mi,mdss-dsi-peak-gamma-command-state",
+	"mi,mdss-dsi-peak-gamma-read-pre-disable-command-state",
+	"mi,mdss-dsi-16pulse-command-state",
+	"mi,mdss-dsi-16pulse-no51-command-state",
+	"mi,mdss-dsi-32pulse-command-state",
+	"mi,mdss-dsi-32pulse-no51-command-state",
+	"mi,mdss-dsi-temperature-code-command-state",
+	"mi,mdss-dsi-temperature-lut1-command-state",
+	"mi,mdss-dsi-temperature-lut2-command-state",
+	"mi,mdss-dsi-temperature-lut3-command-state",
+	"mi,mdss-dsi-temperature-lutoff-command-state",
+	"mi,mdss-dsi-local-hbm-off-to-normal-em-cycle-32pulse-command-state",
+	/* xiaomi add end */
 };
 
 /**
@@ -2601,6 +2864,47 @@ const char *cmd_set_state_map[DSI_CMD_SET_MAX] = {
  */
 const char *custom_cmd_set_state_map[DSI_CUSTOM_CMD_SET_COUNT] = {
 	"qcom,mdss-dsi-custom-command-state-1",
+};
+
+const char *cmd_set_update_map[DSI_CMD_UPDATE_MAX] = {
+	"qcom,mdss-dsi-nolp-command-update",
+	"qcom,mdss-dsi-timing-switch-command-update",
+	"qcom,mdss-dsi-post-mode-switch-on-command-update",
+	"mi,mdss-dsi-exit-90fps-timing-switch-command-update",
+	"mi,mdss-dsi-hbm-on-command-update",
+	"mi,mdss-dsi-hbm-off-command-update",
+	"mi,mdss-dsi-hbm-fod-on-command-update",
+	"mi,mdss-dsi-hbm-fod-off-command-update",
+	"mi,mdss-dsi-doze-hbm-command-update",
+	"mi,mdss-dsi-doze-lbm-command-update",
+	"mi,mdss-dsi-doze-hbm-nolp-command-update",
+	"mi,mdss-dsi-doze-lbm-nolp-command-update",
+	"mi,mdss-dsi-flat-mode-on-command-update",
+	"mi,mdss-dsi-flat-mode-off-command-update",
+	"mi,mdss-dsi-dc-on-command-update",
+	"mi,mdss-dsi-dc-off-command-update",
+	"mi,mdss-dsi-local-hbm-normal-white-1000nit-command-update",
+	"mi,mdss-dsi-local-hbm-normal-white-750nit-command-update",
+	"mi,mdss-dsi-local-hbm-normal-white-500nit-command-update",
+	"mi,mdss-dsi-local-hbm-hlpm-white-1000nit-command-update",
+	"mi,mdss-dsi-local-hbm-hlpm-white-1000nit-command-b2-update",
+	"mi,mdss-dsi-local-hbm-normal-white-110nit-command-update",
+	"mi,mdss-dsi-local-hbm-hlpm-white-110nit-command-update",
+	"mi,mdss-dsi-local-hbm-hlpm-white-110nit-command-b2-update",
+	"mi,mdss-dsi-local-hbm-normal-green-500nit-command-update",
+	"mi,mdss-dsi-local-hbm-off-to-normal-command-update",
+	"mi,mdss-dsi-local-hbm-off-to-normal-em-cycle-16pulse-command-update",
+	"mi,mdss-dsi-local-hbm-off-to-hbm-command-update",
+	"mi,mdss-dsi-switch-page-command-update",
+	"mi,mdss-dsi-panel-em-cycle-16pulse-on-command-update",
+	"mi,mdss-dsi-panel-em-cycle-16pulse-off-command-update",
+	"qcom,mdss-dsi-qsync-on-commands-update",
+	"qcom,mdss-dsi-qsync-on-commands-em-cycle-update",
+	"qcom,mdss-dsi-qsync-off-commands-em-cycle-update",
+	"mi,mdss-dsi-local-hbm-off-to-hlpm-command-update",
+	"mi,mdss-dsi-local-hbm-off-to-llpm-command-update",
+	"mi,mdss-dsi-peak-gamma-command-update",
+	"mi,mdss-dsi-peak-gamma-read-pre-command-update",
 };
 
 int dsi_panel_get_cmd_pkt_count(const char *data, u32 length, u32 *cnt)
@@ -2714,7 +3018,7 @@ int dsi_panel_alloc_cmd_packets(struct dsi_panel_cmd_set *cmd,
 	return 0;
 }
 
-static int dsi_panel_parse_cmd_sets_sub(struct dsi_panel_cmd_set *cmd,
+int dsi_panel_parse_cmd_sets_sub(struct dsi_panel_cmd_set *cmd,
 					enum dsi_cmd_set_type type,
 					struct dsi_parser_utils *utils)
 {
@@ -3030,6 +3334,8 @@ static int dsi_panel_parse_misc_features(struct dsi_panel *panel)
 
 	panel->te_using_watchdog_timer = utils->read_bool(utils->data,
 					"qcom,mdss-dsi-te-using-wd");
+	panel->switch_vsync_delay = utils->read_bool(utils->data,
+					"mi,mdss-dsi-switch-vsync-delay");
 
 	panel->sync_broadcast_en = utils->read_bool(utils->data,
 			"qcom,cmd-sync-wait-broadcast");
@@ -3525,6 +3831,14 @@ static int dsi_panel_parse_bl_config(struct dsi_panel *panel)
 		panel->bl_config.brightness_max_level = val;
 	}
 
+	rc = utils->read_u32(utils->data, "mi,mdss-dsi-brightness-init-level", &val);
+	if (rc) {
+		panel->bl_config.brightness_init_level = panel->bl_config.brightness_max_level;
+		rc = 0;
+	} else {
+		panel->bl_config.brightness_init_level = val;
+	}
+
 	rc = utils->read_u32(utils->data, "qcom,mdss-dsi-bl-ctrl-dcs-subtype",
 		&val);
 	if (rc) {
@@ -3779,7 +4093,7 @@ static int dsi_panel_parse_dsc_params(struct dsi_display_mode *mode,
 		priv_info->dsc.config.slice_width);
 
 	rc = sde_dsc_populate_dsc_config(&priv_info->dsc.config,
-			priv_info->dsc.scr_rev);
+			priv_info->dsc.scr_rev, panel->mi_cfg.mi_panel_id);
 	if (rc) {
 		DSI_DEBUG("failed populating dsc params\n");
 		rc = -EINVAL;
@@ -4411,6 +4725,10 @@ int dsi_panel_parse_esd_reg_read_configs(struct dsi_panel *panel)
 	if (!esd_config)
 		return -EINVAL;
 
+	esd_config->esd_aod_enabled = utils->read_bool(utils->data,
+			"mi,mdss-dsi-panel-esd-aod-enabled");
+	dsi_panel_parse_cmd_sets_sub(&esd_config->offset_cmd,
+				DSI_CMD_SET_PANEL_STATUS_OFFSET, utils);
 	dsi_panel_parse_cmd_sets_sub(&esd_config->status_cmd,
 				DSI_CMD_SET_PANEL_STATUS, utils);
 	if (!esd_config->status_cmd.count) {
@@ -4523,6 +4841,8 @@ static int dsi_panel_parse_esd_config(struct dsi_panel *panel)
 
 	esd_config = &panel->esd_config;
 	esd_config->status_mode = ESD_MODE_MAX;
+	/* esd check using gpio irq method has high priority */
+	mi_dsi_panel_parse_esd_gpio_config(panel);
 	esd_config->esd_enabled = utils->read_bool(utils->data,
 		"qcom,esd-check-enabled");
 
@@ -4860,6 +5180,7 @@ struct dsi_panel *dsi_panel_get(struct device *parent,
 	drm_panel_add(&panel->drm_panel);
 
 	mutex_init(&panel->panel_lock);
+	mi_dsi_panel_init(panel);
 
 	return panel;
 error:
@@ -5462,6 +5783,19 @@ int dsi_panel_get_mode(struct dsi_panel *panel,
 			DSI_ERR("failed to parse command sets, rc=%d\n", rc);
 			goto parse_fail;
 		}
+
+		rc = mi_dsi_panel_parse_cmd_sets_update(panel, mode);
+		if (rc)
+			DSI_ERR("failed to parse command sets update, rc=%d\n", rc);
+		rc = mi_dsi_panel_parse_gamma_config(panel, mode);
+		if (rc)
+			DSI_ERR("failed to parse gamma config, rc=%d\n", rc);
+		rc = mi_dsi_panel_parse_2F26reg_gamma_config(panel, mode);
+		if (rc)
+			DSI_ERR("failed to parse 2F26reg gamma config, rc=%d\n", rc);
+		rc = mi_dsi_panel_parse_peak_gamma_config(panel, mode);
+		if (rc)
+			DSI_ERR("failed to parse peak gamma config, rc=%d\n", rc);
 
 		rc = dsi_panel_parse_jitter_config(mode, utils);
 		if (rc)
@@ -7161,6 +7495,23 @@ int dsi_panel_switch_cmd_mode_in(struct dsi_panel *panel)
 	return rc;
 }
 
+int dsi_panel_switch_locked(struct dsi_panel *panel)
+{
+	int rc = 0;
+
+	if (!panel) {
+		DSI_ERR("Invalid params\n");
+		return -EINVAL;
+	}
+
+	rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_TIMING_SWITCH, false);
+	if (rc)
+		DSI_ERR("[%s] failed to send DSI_CMD_SET_TIMING_SWITCH cmds, rc=%d\n",
+			panel->name, rc);
+
+	return rc;
+}
+
 int dsi_panel_switch(struct dsi_panel *panel)
 {
 	int rc = 0;
@@ -7242,6 +7593,8 @@ int dsi_panel_enable(struct dsi_panel *panel)
 		}
 	}
 	panel->panel_initialized = true;
+	panel->mi_cfg.panel_state = PANEL_STATE_ON;
+	panel->mi_cfg.dimming_state = STATE_DIM_RESTORE;
 
 error:
 	mutex_unlock(&panel->panel_lock);
@@ -7351,6 +7704,7 @@ int dsi_panel_disable(struct dsi_panel *panel)
 	}
 	panel->panel_initialized = false;
 	panel->power_mode = SDE_MODE_DPMS_OFF;
+	panel->mi_cfg.panel_state = PANEL_STATE_OFF;
 
 	mutex_unlock(&panel->panel_lock);
 	return rc;

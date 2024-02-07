@@ -334,6 +334,9 @@ enum msm_mdp_conn_property {
 	CONNECTOR_PROP_REPROJ_DISP_IM_H,
 	CONNECTOR_PROP_REPROJ_TILE_H,
 	CONNECTOR_PROP_REPROJ_MIN_BBOX_H,
+	/* mi add connector property */
+	CONNECTOR_PROP_MI_LAYER_INFO,
+	CONNECTOR_PROP_QSYNC_MIN_FPS_INDEX,
 
 	/* total # of properties */
 	CONNECTOR_PROP_COUNT
@@ -1203,6 +1206,7 @@ struct msm_display_info {
 
 	uint32_t display_type;
 	bool is_te_using_watchdog_timer;
+	bool switch_vsync_delay;
 	bool poms_align_vsync;
 	struct msm_roi_caps roi_caps;
 
@@ -1269,6 +1273,7 @@ struct msm_display_kickoff_params {
 struct msm_display_conn_params {
 	uint32_t qsync_mode;
 	bool qsync_update;
+	uint32_t qsync_min_fps_index;
 	uint64_t cmd_bit_mask;
 	bool peripheral_flush;
 	struct msm_freq_step_pattern *freq_pattern;

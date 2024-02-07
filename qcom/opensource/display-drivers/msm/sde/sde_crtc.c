@@ -56,6 +56,8 @@
 #include "sde_trace.h"
 #include "msm_drv.h"
 #include "sde_vm.h"
+
+#include "mi_sde_crtc.h"
 #include "sde_color_processing_aiqe.h"
 #include "sde_cesta.h"
 #include "hfi_crtc.h"
@@ -5754,6 +5756,7 @@ static void _sde_crtc_atomic_begin(struct drm_crtc *crtc,
 
 	_sde_crtc_dest_scaler_setup(crtc);
 	sde_cp_crtc_apply_noise(crtc, old_state);
+	mi_sde_crtc_check_layer_flags(crtc);
 
 	if (crtc->state->mode_changed || sde_kms->perf.catalog->uidle_cfg.dirty)
 		sde_core_perf_crtc_update_uidle(crtc, true);

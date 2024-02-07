@@ -24,6 +24,14 @@
 #include <linux/version.h>
 #include <shd_drm.h>
 #include "sde_trace.h"
+
+#include "mi_disp_feature.h"
+#include "mi_disp_print.h"
+#include "mi_disp_debugfs.h"
+#include "mi_dsi_display.h"
+#include "mi_cooling_device.h"
+#include "mi_disp_lhbm.h"
+#include "mi_disp_event.h"
 #include "hfi_connector.h"
 #include "msm_lsr_synx.h"
 
@@ -399,6 +407,8 @@ static int sde_backlight_device_update_status(struct backlight_device *bd)
 	}
 
 	brightness = bd->props.brightness;
+	if (mi_get_backlight_log_mask() & BACKLIGHT_LOG_ENABLE)
+		DISP_INFO("brightness = %d\n", brightness);
 
 	if ((bd->props.power != FB_BLANK_UNBLANK) ||
 			(bd->props.state & BL_CORE_FBBLANK) ||
@@ -448,6 +458,9 @@ static int sde_backlight_device_update_status(struct backlight_device *bd)
 			c_conn->bl_vrr.prev_bl_lvl = bl_lvl;
 			mutex_unlock(&c_conn->bl_vrr.bl_lock);
 		}
+		mi_disp_feature_event_notify_by_type(mi_get_disp_id(display->display_type),
+			MI_DISP_EVENT_BACKLIGHT, sizeof(brightness), brightness);
+		display->panel->bl_config.bl_level = bl_lvl;
 		c_conn->unset_bl_level = 0;
 	}
 
@@ -514,7 +527,7 @@ static int sde_backlight_setup(struct sde_connector *c_conn,
 	props.type = BACKLIGHT_RAW;
 	props.power = FB_BLANK_UNBLANK;
 	props.max_brightness = bl_config->brightness_max_level;
-	props.brightness = bl_config->brightness_max_level;
+	props.brightness = bl_config->brightness_init_level;
 	snprintf(bl_node_name, BL_NODE_NAME_SIZE, "panel%u-backlight",
 							display_count);
 	c_conn->bl_device = backlight_device_register(bl_node_name, dev->dev, c_conn,
@@ -541,6 +554,15 @@ static int sde_backlight_setup(struct sde_connector *c_conn,
 		SDE_INFO("Failed to register backlight cdev: %ld\n",
 				    PTR_ERR(c_conn->cdev));
 		c_conn->cdev = NULL;
+	}
+
+	if (mi_sde_backlight_setup(c_conn, dev->dev, c_conn->bl_device)) {
+		DISP_ERROR("Failed to register backlight mi_cdev\n");
+		if (c_conn->cdev)
+			backlight_cdev_unregister(c_conn->cdev);
+		backlight_device_unregister(c_conn->bl_device);
+		c_conn->bl_device = NULL;
+		return -ENODEV;
 	}
 done:
 	display_count++;
@@ -2044,10 +2066,20 @@ void sde_connector_helper_bridge_enable(struct drm_connector *connector)
 	c_conn->allow_bl_update = true;
 
 	if (!sde_in_trusted_vm(sde_kms) && c_conn->bl_device && !display->poms_pending) {
-		c_conn->bl_device->props.power = FB_BLANK_UNBLANK;
-		c_conn->bl_device->props.state &= ~BL_CORE_FBBLANK;
-		backlight_update_status(c_conn->bl_device);
+		if (display->panel->cur_mode->dsi_mode_flags & DSI_MODE_FLAG_DMS) {
+			DISP_DEBUG("dynamic mode switch, skip backlight update\n");
+		} else {
+			c_conn->bl_device->props.power = FB_BLANK_UNBLANK;
+			c_conn->bl_device->props.state &= ~BL_CORE_FBBLANK;
+			backlight_update_status(c_conn->bl_device);
+		}
 	}
+
+	if (display && mi_disp_lhbm_fod_enabled(display->panel))
+		mi_disp_lhbm_fod_allow_tx_lhbm(display, true);
+
+	/* wake up pending work to set doze brightness */
+	mi_dsi_display_wakeup_pending_doze_work(display);
 }
 
 int sde_connector_clk_ctrl(struct drm_connector *connector, bool enable, bool idle_pc)
@@ -2198,6 +2230,8 @@ void sde_connector_destroy(struct drm_connector *connector)
 	if (c_conn->blob_ext_hdr)
 		drm_property_blob_put(c_conn->blob_ext_hdr);
 
+	if (c_conn->mi_cdev)
+		mi_backlight_cdev_unregister(&c_conn->mi_cdev->sde_cdev);
 	if (c_conn->cdev)
 		backlight_cdev_unregister(c_conn->cdev);
 	if (c_conn->bl_device)
@@ -4241,6 +4275,13 @@ static int sde_connector_atomic_check(struct drm_connector *connector,
 	return 0;
 }
 
+void sde_connector_update_panel_dead(struct drm_connector *conn, bool is_dead)
+{
+	struct sde_connector *c_conn = to_sde_connector(conn);
+
+	c_conn->panel_dead = is_dead;
+}
+
 void sde_connector_report_panel_dead(struct sde_connector *conn,
 	bool skip_pre_kickoff)
 {
@@ -4768,6 +4809,12 @@ static int _sde_connector_install_properties(struct drm_device *dev,
 
 	msm_property_install_volatile_range(&c_conn->property_info,
 		"hdr_metadata", 0x0, 0, ~0, 0, CONNECTOR_PROP_HDR_METADATA);
+
+	/* mi properties */
+	msm_property_install_range(&c_conn->property_info, "mi_layer_info",
+		0x0, 0, U32_MAX, 0, CONNECTOR_PROP_MI_LAYER_INFO);
+	msm_property_install_range(&c_conn->property_info, "qsync_min_fps_index",
+		0x0, 0, ~0, 0, CONNECTOR_PROP_QSYNC_MIN_FPS_INDEX);
 
 	if (!sde_encoder_is_loopback_display(c_conn->encoder)) {
 		msm_property_install_volatile_range(&c_conn->property_info,
@@ -5308,6 +5355,16 @@ struct drm_connector *sde_connector_init(struct drm_device *dev,
 	_sde_connector_lm_preference(c_conn, sde_kms,
 			display_info.display_type);
 
+
+	c_conn->max_esd_check_power_mode = SDE_MODE_DPMS_ON;
+	if (connector_type == DRM_MODE_CONNECTOR_DSI) {
+		struct dsi_display *dsi_display = (struct dsi_display *)display;
+
+		if (dsi_display && dsi_display->panel &&
+		    dsi_display->panel->esd_config.esd_aod_enabled)
+			c_conn->max_esd_check_power_mode = SDE_MODE_DPMS_LP2;
+	}
+	mi_sde_connector_register_esd_irq(c_conn);
 
 	if (!c_conn->is_lb_conn) {
 		_sde_connector_init_hw_fence(c_conn, &display_info, sde_kms);

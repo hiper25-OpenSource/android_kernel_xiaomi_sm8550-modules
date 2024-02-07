@@ -513,6 +513,9 @@ struct sde_encoder_phys {
 	atomic_t wbirq_refcount;
 	atomic_t vsync_cnt;
 	ktime_t last_vsync_timestamp;
+	ktime_t last_rd_ptr_timestamp;
+	ktime_t last_wr_ptr_timestamp;
+	ktime_t last_pp_done_timestamp;
 	atomic_t underrun_cnt;
 	atomic_t pending_kickoff_cnt;
 	atomic_t pending_retire_fence_cnt;
