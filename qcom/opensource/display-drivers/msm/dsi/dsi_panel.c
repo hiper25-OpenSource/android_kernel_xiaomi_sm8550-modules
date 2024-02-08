@@ -796,6 +796,7 @@ int dsi_panel_update_backlight(struct dsi_panel *panel,
 	else
 		mi_disp_feature_event_notify_by_type(mi_get_disp_id(panel->type),
 			MI_DISP_EVENT_51_BRIGHTNESS, sizeof(bl_lvl), bl_lvl);
+	mi_dsi_panel_sync_lhbm_alpha(panel, bl_lvl);
 
 	if (unlikely(panel->bl_config.lp_mode))
 		dsi->mode_flags = mode_flags;
