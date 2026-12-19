@@ -4859,7 +4859,9 @@ int mi_dsi_panel_set_disp_param(struct dsi_panel *panel, struct disp_feature_ctl
 		mi_disp_feature_event_notify_by_type(mi_get_disp_id(panel->type),
 				MI_DISP_EVENT_DC, sizeof(ctl->feature_val), ctl->feature_val);
 		break;
-	case DISP_FEATURE_LOCAL_HBM:
+	case DISP_FEATURE_LOCAL_HBM: {
+		int prev_val = mi_cfg->feature_val[DISP_FEATURE_LOCAL_HBM];
+
 		if (mi_get_panel_id(panel->mi_cfg.mi_panel_id) == M1_PANEL_PA &&
 			mi_cfg->feature_val[DISP_FEATURE_PEAK_HDR_MODE]) {
 			DSI_INFO("[%s] close peak mode because lhbm change backlight\n", panel->type);
@@ -4867,9 +4869,12 @@ int mi_dsi_panel_set_disp_param(struct dsi_panel *panel, struct disp_feature_ctl
 			mi_dsi_update_timing_switch_and_flat_mode_cmd(panel, DSI_CMD_SET_MI_FLAT_MODE_OFF);
 			dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_FLAT_MODE_OFF);
 		}
-		rc = mi_dsi_panel_set_lhbm_fod_locked(panel, ctl);
 		mi_cfg->feature_val[DISP_FEATURE_LOCAL_HBM] = ctl->feature_val;
+		rc = mi_dsi_panel_set_lhbm_fod_locked(panel, ctl);
+		if (rc)
+			mi_cfg->feature_val[DISP_FEATURE_LOCAL_HBM] = prev_val;
 		break;
+	}
 	case DISP_FEATURE_SENSOR_LUX:
 		DISP_DEBUG("DISP_FEATURE_SENSOR_LUX=%d\n", ctl->feature_val);
 		mi_cfg->feature_val[DISP_FEATURE_SENSOR_LUX] = ctl->feature_val;
