@@ -58,7 +58,7 @@ static ssize_t mi_disp_procfs_tx_cmd_set_write(struct file *filp,
 				const char __user *buf,
 				size_t count, loff_t *ppos)
 {
-	struct disp_display *dd_ptr = PDE_DATA(file_inode(filp));
+	struct disp_display *dd_ptr = pde_data(file_inode(filp));
 	char *input = NULL;
 	int type;
 	int ret = 0;
@@ -124,7 +124,7 @@ static int mi_disp_procfs_tx_cmd_set_show(struct seq_file *m, void *v)
 
 static int mi_disp_procfs_tx_cmd_set_open(struct inode *inode, struct file *file)
 {
-	return single_open(file, mi_disp_procfs_tx_cmd_set_show, PDE_DATA(inode));
+	return single_open(file, mi_disp_procfs_tx_cmd_set_show, pde_data(inode));
 }
 
 static const struct proc_ops tx_cmd_set_proc_fops = {
@@ -139,7 +139,7 @@ static ssize_t mi_disp_procfs_mipi_rw_write(struct file *filp,
 				const char __user *buf,
 				size_t count, loff_t *ppos)
 {
-	struct disp_display *dd_ptr = PDE_DATA(file_inode(filp));
+	struct disp_display *dd_ptr = pde_data(file_inode(filp));
 	char *input = NULL;
 	int ret = 0;
 
@@ -196,7 +196,7 @@ static int mi_disp_procfs_mipi_rw_show(struct seq_file *m, void *v)
 
 static int mi_disp_procfs_mipi_rw_open(struct inode *inode, struct file *file)
 {
-	return single_open(file, mi_disp_procfs_mipi_rw_show, PDE_DATA(inode));
+	return single_open(file, mi_disp_procfs_mipi_rw_show, pde_data(inode));
 }
 
 static const struct proc_ops mipi_rw_proc_fops = {
@@ -211,7 +211,7 @@ static ssize_t mi_disp_procfs_dsi_phy_rw_write(struct file *filp,
 				const char __user *buf,
 				size_t count, loff_t *ppos)
 {
-	struct disp_display *dd_ptr = PDE_DATA(file_inode(filp));
+	struct disp_display *dd_ptr = pde_data(file_inode(filp));
 	char cmd_buffer[512];
 	int ret = 0;
 
@@ -258,7 +258,7 @@ static int mi_disp_procfs_dsi_phy_rw_show(struct seq_file *m, void *v)
 
 static int mi_disp_procfs_dsi_phy_rw_open(struct inode *inode, struct file *file)
 {
-	return single_open(file, mi_disp_procfs_dsi_phy_rw_show, PDE_DATA(inode));
+	return single_open(file, mi_disp_procfs_dsi_phy_rw_show, pde_data(inode));
 }
 
 
@@ -274,7 +274,7 @@ static ssize_t mi_disp_procfs_dsi_porch_rw_write(struct file *filp,
 				const char __user *buf,
 				size_t count, loff_t *ppos)
 {
-	struct disp_display *dd_ptr = PDE_DATA(file_inode(filp));
+	struct disp_display *dd_ptr = pde_data(file_inode(filp));
 	char cmd_buffer[512];
 	int ret = 0;
 
@@ -321,7 +321,7 @@ static int mi_disp_procfs_dsi_porch_rw_show(struct seq_file *m, void *v)
 
 static int mi_disp_procfs_dsi_porch_rw_open(struct inode *inode, struct file *file)
 {
-	return single_open(file, mi_disp_procfs_dsi_porch_rw_show, PDE_DATA(inode));
+	return single_open(file, mi_disp_procfs_dsi_porch_rw_show, pde_data(inode));
 }
 
 const struct proc_ops dsi_porch_rw_proc_fops = {
@@ -336,7 +336,7 @@ static ssize_t mi_disp_procfs_pps_rw_write(struct file *filp,
 				const char __user *buf,
 				size_t count, loff_t *ppos)
 {
-	struct disp_display *dd_ptr = PDE_DATA(file_inode(filp));
+	struct disp_display *dd_ptr = pde_data(file_inode(filp));
 	char cmd_buffer[512];
 	int ret = 0;
 
@@ -383,7 +383,7 @@ static int mi_disp_procfs_pps_rw_show(struct seq_file *m, void *v)
 
 static int mi_disp_procfs_pps_rw_open(struct inode *inode, struct file *file)
 {
-	return single_open(file, mi_disp_procfs_pps_rw_show, PDE_DATA(inode));
+	return single_open(file, mi_disp_procfs_pps_rw_show, pde_data(inode));
 }
 
 const struct proc_ops pps_rw_proc_fops = {
