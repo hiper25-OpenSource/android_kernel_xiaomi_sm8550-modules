@@ -1,55 +1,24 @@
 targets = [
     # keep sorted
-    "art",
-    "bengal",
-    "art16k",
-    "canoe",
-    "gen3auto",
-    "malabar",
-    "monaco",
-    "niobe",
-    "parrot",
-    "seraph",
-    "shikra",
-    "sun",
-    "vienna",
-    "x1p42100",
+    "kalama",
 ]
 
 la_variants = [
     # keep sorted
     "consolidate",
     "perf",
-    "gki",
 ]
 
 le_targets = [
-    # keep sorted
-    "alor-le",
-    "bengal-le",
-    "pebble-le",
-    "sun-allyes",
 ]
 
 le_variants = [
-    # keep sorted
-    "debug-defconfig",
-    "perf-defconfig",
-    "defconfig",
 ]
 
 vm_types = [
-    "tuivm",
-    "oemvm",
 ]
 
 vm_target_bases = [
-    "art",
-    "shikra",
-    "sun",
-    "canoe",
-    "malabar",
-    "parrot",
 ]
 
 vm_targets = ["{}-{}".format(t, vt) for t in vm_target_bases for vt in vm_types]
