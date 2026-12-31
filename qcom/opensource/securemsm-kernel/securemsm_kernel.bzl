@@ -56,7 +56,7 @@ def _get_module_srcs(target, variant, module, options):
     for option in module["config_srcs"]:
         srcs.extend(module["config_srcs"][option].get(option in options, []))
 
-    globbed_srcs = native.glob(["{}{}".format(module_path, _replace_formatting_codes(target, variant, src)) for src in srcs])
+    globbed_srcs = native.glob(["{}{}".format(module_path, _replace_formatting_codes(target, variant, src)) for src in srcs], allow_empty = True)
 
     if not globbed_srcs:
         _console_print(target, variant, module["name"], "WARNING: Module has no sources attached!")
@@ -86,7 +86,7 @@ def define_target_variant_modules(target, variant, modules, extra_options = [], 
         deps += [
             soc_label("{}/drivers/soc/qcom/sps/sps_drv".format(kernel_build_variant)),
         ]
-    qseecom_proxy_targets = ["sun", "canoe", "vienna", "qcs610", "monaco", "alor-le", "malabar", "seraph", "vienna-le", "bengal", "shikra", "lahaina", "bengal-le", "waipio", "autogvm"]
+    qseecom_proxy_targets = ["sun", "canoe", "vienna", "qcs610", "monaco", "alor-le", "malabar", "seraph", "vienna-le", "bengal", "shikra", "lahaina", "bengal-le", "waipio", "kalama", "autogvm"]
     if target in qseecom_proxy_targets:
         deps += [
             soc_label("{}/drivers/misc/qseecom_proxy".format(kernel_build_variant)),
@@ -105,15 +105,18 @@ def define_target_variant_modules(target, variant, modules, extra_options = [], 
         rule_name = "{}_{}".format(kernel_build_variant, module["name"])
         module_srcs = _get_module_srcs(target, variant, module, options)
 
+        mod_hdrs = module["hdrs"]
+        mod_deps = [d for d in (deps + [_replace_formatting_codes(target, variant, dep) for dep in module["deps"]]) if d not in mod_hdrs]
+
         ddk_module(
             name = rule_name,
             kernel_build = kernel_build,
             srcs = module_srcs,
             out = "{}.ko".format(module["name"]),
-            deps = deps + [_replace_formatting_codes(target, variant, dep) for dep in module["deps"]],
-            hdrs = module["hdrs"],
+            deps = mod_deps,
+            hdrs = mod_hdrs,
             local_defines = target_local_defines,
-            copts = module["copts"],
+            copts = module["copts"] + ["-Wno-missing-prototypes"],
         )
         module_rules.append(rule_name)
 
