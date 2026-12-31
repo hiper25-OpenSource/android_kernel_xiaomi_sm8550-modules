@@ -72,18 +72,18 @@ void hfi_plane_disable(struct hfi_cmdbuf_t *cmd_buf, u32 disp_id, struct sde_pla
 struct hfi_cmdbuf_t *hfi_plane_get_cmd_buf(struct drm_plane *plane);
 
 #else
-int hfi_plane_init(uint32_t pipe_id, struct sde_plane *pdpu)
+static inline int hfi_plane_init(uint32_t pipe_id, struct sde_plane *pdpu)
 {
-	return -HFI_ERROR;
+	return -EOPNOTSUPP;
 }
 
-void hfi_plane_disable(struct hfi_cmdbuf_t *cmd_buf, u32 disp_id, struct sde_plane *plane,
+static inline void hfi_plane_disable(struct hfi_cmdbuf_t *cmd_buf, u32 disp_id, struct sde_plane *plane,
 	bool use_lock)
 {
 	return;
 }
 
-struct hfi_cmdbuf_t *hfi_plane_get_cmd_buf(struct drm_plane *plane)
+static inline struct hfi_cmdbuf_t *hfi_plane_get_cmd_buf(struct drm_plane *plane)
 {
 	return NULL;
 }

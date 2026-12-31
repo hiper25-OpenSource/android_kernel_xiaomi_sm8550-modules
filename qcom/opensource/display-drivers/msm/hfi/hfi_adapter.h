@@ -169,10 +169,17 @@ enum hfi_payload_type {
  * @HFI_HOST_FLAGS_NON_DISCARDABLE: yet to define usage by HFI Core?
  */
 enum hfi_host_flags {
+#if IS_ENABLED(CONFIG_QTI_HFI_CORE)
 	HFI_HOST_FLAGS_NONE = HFI_TX_FLAGS_NONE,
 	HFI_HOST_FLAGS_INTR_REQUIRED = HFI_TX_FLAGS_INTR_REQUIRED,
 	HFI_HOST_FLAGS_RESPONSE_REQUIRED = HFI_TX_FLAGS_RESPONSE_REQUIRED,
 	HFI_HOST_FLAGS_NON_DISCARDABLE = HFI_TX_FLAGS_NON_DISCARDABLE,
+#else
+	HFI_HOST_FLAGS_NONE = 0,
+	HFI_HOST_FLAGS_INTR_REQUIRED = BIT(0),
+	HFI_HOST_FLAGS_RESPONSE_REQUIRED = BIT(1),
+	HFI_HOST_FLAGS_NON_DISCARDABLE = BIT(2),
+#endif
 };
 
 /**
@@ -240,6 +247,8 @@ struct hfi_buffer_pool {
  * and supposed to  provide listener while adding a Get_Property. HFI Adapter invokes respective
  * listener of each packet while unpacking HFI command buffer.
  */
+struct hfi_packet_info;
+
 struct hfi_prop_listener {
 	void (*hfi_prop_handler)(struct hfi_packet_info *packet_info,
 			struct hfi_prop_listener *listener);

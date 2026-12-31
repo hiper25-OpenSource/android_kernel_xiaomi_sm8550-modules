@@ -106,9 +106,9 @@ int hfi_enc_debugfs_init(struct sde_encoder_virt *enc);
  */
 int hfi_set_power_vote(bool enable);
 #else
-int hfi_encoder_init(struct drm_device *dev, struct sde_encoder_virt *sde_enc)
+static inline int hfi_encoder_init(struct drm_device *dev, struct sde_encoder_virt *sde_enc)
 {
-	return -HFI_ERROR;
+	return -EOPNOTSUPP;
 }
 
 static inline int hfi_enc_debugfs_init(struct sde_encoder_virt *enc)

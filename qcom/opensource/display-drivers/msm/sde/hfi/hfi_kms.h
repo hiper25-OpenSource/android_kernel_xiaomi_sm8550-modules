@@ -197,7 +197,10 @@ struct kms_hfi_cb {
  */
 int hfi_kms_reg_client(struct drm_device *dev);
 #else
-int hfi_kms_reg_client(struct drm_device *dev);
+static inline int hfi_kms_reg_client(struct drm_device *dev)
+{
+	return -EOPNOTSUPP;
+}
 #endif // IS_ENABLED(CONFIG_MDSS_HFI)
 
 #if IS_ENABLED(CONFIG_QTI_HFI_CORE) && IS_ENABLED(CONFIG_QTI_HW_FENCE)
@@ -241,6 +244,14 @@ static inline int hfi_kms_destroy(struct sde_kms *sde_kms)
 #endif // IS_ENABLED(CONFIG_MDSS_HFI)
 
 /**
+ * to_hfi_kms - convert sde_kms pointer to hfi kms pointer
+ * @X: Pointer to sde_kms structure
+ * Returns: Pointer to hfi_kms structure
+ */
+#define to_hfi_kms(x) x->hfi_kms
+
+#if IS_ENABLED(CONFIG_MDSS_HFI)
+/**
  * hfi_kms_resource_vote_hfi_prop_handler - listener function for resource voting
  * @packet_info: Pointer to the hfi packet info for the response
  * @resource_vote_listener: Pointer to the resource vote listener structure
@@ -248,13 +259,6 @@ static inline int hfi_kms_destroy(struct sde_kms *sde_kms)
  */
 void hfi_kms_resource_vote_hfi_prop_handler(struct hfi_packet_info *packet_info,
 		struct hfi_prop_listener *resource_vote_listener);
-
-/**
- * to_hfi_kms - convert sde_kms pointer to hfi kms pointer
- * @X: Pointer to sde_kms structure
- * Returns: Pointer to hfi_kms structure
- */
-#define to_hfi_kms(x) x->hfi_kms
 
 /**
  * hfi_kms_get_cmd_buf - retrieve a command buffer for a specific display and cmd_type
@@ -360,5 +364,75 @@ void hfi_kms_get_batch_info(struct hfi_kms *hfi_kms, struct drm_crtc_state *crtc
  * Returns: true if batch usecase is GMU LSR (reprojection), false otherwise
  */
 bool hfi_kms_is_gmu_lsr_batch(const struct hfi_kms_batch_info *batch);
+#else
+static inline void hfi_kms_resource_vote_hfi_prop_handler(struct hfi_packet_info *packet_info,
+		struct hfi_prop_listener *resource_vote_listener)
+{
+}
+
+static inline struct hfi_cmdbuf_t *hfi_kms_get_cmd_buf(struct hfi_kms *hfi_kms,
+		u16 display_id, u32 cmd_type)
+{
+	return NULL;
+}
+
+static inline int hfi_kms_get_catalog_data(struct hfi_kms *hfi_kms)
+{
+	return -EOPNOTSUPP;
+}
+
+static inline int hfi_kms_set_vm_state(struct drm_crtc *crtc, struct drm_crtc_state *crtc_state,
+	enum hfi_device_res_state vm_state)
+{
+	return -EOPNOTSUPP;
+}
+
+static inline int hfi_kms_send_trace_cfg(struct hfi_kms *hfi_kms, u32 enable)
+{
+	return 0;
+}
+
+static inline int hfi_kms_get_plane_indices(struct hfi_kms *hfi_kms, bool vig_pipe, uint32_t pipe_idx,
+		bool rect1, uint32_t *hfi_pipe_id, bool csc_pipe, bool repro_pipe)
+{
+	return -EOPNOTSUPP;
+}
+
+static inline int hfi_kms_set_reg_dma_buffer(struct hfi_kms *hfi_kms, struct sde_reg_dma_buffer *buffer)
+{
+	return -EOPNOTSUPP;
+}
+
+static inline int hfi_kms_get_uidle_status(struct hfi_kms *hfi_kms, bool *uidle_enabled, u32 *uidle_state)
+{
+	return -EOPNOTSUPP;
+}
+
+static inline void hfi_kms_recover_hwfence(struct hfi_kms *hfi_kms)
+{
+}
+
+static inline int hfi_kms_set_uidle_disable(struct hfi_kms *hfi_kms, bool disable)
+{
+	return -EOPNOTSUPP;
+}
+
+static inline int hfi_kms_set_uidle_perf_cnt(struct hfi_kms *hfi_kms, u32 val)
+{
+	return -EOPNOTSUPP;
+}
+
+static inline void hfi_kms_get_batch_info(struct hfi_kms *hfi_kms, struct drm_crtc_state *crtc_state,
+		struct hfi_kms_batch_info *info)
+{
+	if (info)
+		memset(info, 0, sizeof(*info));
+}
+
+static inline bool hfi_kms_is_gmu_lsr_batch(const struct hfi_kms_batch_info *batch)
+{
+	return false;
+}
+#endif // IS_ENABLED(CONFIG_MDSS_HFI)
 
 #endif // _HFI_KMS_H_

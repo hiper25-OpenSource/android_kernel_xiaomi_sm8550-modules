@@ -149,7 +149,7 @@ void hfi_connector_cleanup_gmu_dcp_fb(struct sde_connector *c_conn);
 static inline int hfi_connector_init(int connector_type,
 	struct sde_connector *c_conn)
 {
-	return -HFI_ERROR;
+	return -EOPNOTSUPP;
 }
 
 static inline struct hfi_cmdbuf_t *hfi_connector_get_cmd_buf(

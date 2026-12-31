@@ -300,6 +300,7 @@ struct dsi_hfi_cb {
 	struct kthread_work cmd_buff_work;
 };
 
+#if IS_ENABLED(CONFIG_MDSS_HFI)
 /**
  * dsi_get_esd_status_mode_helper() - translate esd check status mode
  *		into enum hfi_panel_esd_status_mode.
@@ -508,5 +509,91 @@ int dsi_hfi_exec_dcs_cmd_type(struct dsi_display *display, u32 cmd_type, bool re
  * Return: 0 on success, negative error code on failure
  */
 int dsi_hfi_tx_cmd_set(struct dsi_display *display, struct dsi_panel_cmd_set *cmd_set);
+#else
+static inline enum hfi_panel_esd_status_mode dsi_get_esd_status_mode_helper(
+		enum esd_check_status_mode mode)
+{
+	return 0;
+}
+
+static inline int dsi_hfi_process_cmd_buf(struct hfi_client_t *hfi_client,
+		struct hfi_cmdbuf_t *cmd_buf)
+{
+	return -EOPNOTSUPP;
+}
+
+static inline void dsi_hfi_prop_handler(struct hfi_packet_info *packet_info,
+		struct hfi_prop_listener *listener)
+{
+}
+
+static inline int dsi_display_hfi_setup_hfi(struct dsi_display *display,
+		struct hfi_adapter_t *hfi_host)
+{
+	return -EOPNOTSUPP;
+}
+
+static inline int dsi_display_hfi_send_cmd_buf(struct dsi_display *display,
+		struct hfi_client_t *hfi_client, u32 hfi_cmd,
+		const char *display_type, u32 hfi_payload_type,
+		void *payload, u32 payload_size, u32 flags)
+{
+	return -EOPNOTSUPP;
+}
+
+static inline int dsi_hfi_panel_init(struct dsi_display *display, struct dsi_panel *panel)
+{
+	return -EOPNOTSUPP;
+}
+
+static inline int dsi_display_hfi_register_pwr_supplies(struct dsi_display *display)
+{
+	return -EOPNOTSUPP;
+}
+
+static inline int dsi_hfi_misr_setup(struct dsi_display *display)
+{
+	return -EOPNOTSUPP;
+}
+
+static inline int dsi_hfi_misr_read(struct dsi_display *display)
+{
+	return -EOPNOTSUPP;
+}
+
+static inline int dsi_hfi_host_transfer_sub(struct mipi_dsi_host *host, struct dsi_cmd_desc *cmd)
+{
+	return -EOPNOTSUPP;
+}
+
+static inline int dsi_hfi_add_dsi_cmd_remap(struct dsi_display *display,
+		u32 *cmd_remap_table, u32 table_size, bool resp_req)
+{
+	return -EOPNOTSUPP;
+}
+
+static inline int dsi_hfi_add_rt_custom_dcs_cmd(struct dsi_display *display,
+		enum dsi_cmd_set_type cmd_type, const u8 *data, u32 length,
+		enum dsi_cmd_set_state state)
+{
+	return -EOPNOTSUPP;
+}
+
+static inline int dsi_hfi_send_dcs_cmd_set_replace_cmd(struct dsi_display *display, bool resp_req)
+{
+	return -EOPNOTSUPP;
+}
+
+static inline int dsi_hfi_exec_dcs_cmd_type(struct dsi_display *display, u32 cmd_type,
+		bool resp_req)
+{
+	return -EOPNOTSUPP;
+}
+
+static inline int dsi_hfi_tx_cmd_set(struct dsi_display *display, struct dsi_panel_cmd_set *cmd_set)
+{
+	return -EOPNOTSUPP;
+}
+#endif // IS_ENABLED(CONFIG_MDSS_HFI)
 
 #endif

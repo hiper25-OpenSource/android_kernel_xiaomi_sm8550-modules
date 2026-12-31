@@ -41,6 +41,7 @@ struct hfi_resources_register {
 	u32 resource_property_id[MAX_NUM_HFI_RESOURCES];
 };
 
+#if IS_ENABLED(CONFIG_MDSS_HFI)
 /**
  * hfi_msm_drv_hfi_init
  */
@@ -55,5 +56,22 @@ int hfi_msm_drv_init(struct drm_device *dev);
  * msm_drv_client_cmdbuf_handler
  */
 int msm_drv_client_cmdbuf_handler(struct hfi_client_t *client, struct hfi_cmdbuf_t *cmd_buf);
+#else
+static inline int hfi_msm_drv_hfi_init(struct msm_drm_private *priv, bool in_trusted_vm)
+{
+	return -EOPNOTSUPP;
+}
+
+static inline int hfi_msm_drv_init(struct drm_device *dev)
+{
+	return -EOPNOTSUPP;
+}
+
+static inline int msm_drv_client_cmdbuf_handler(struct hfi_client_t *client,
+		struct hfi_cmdbuf_t *cmd_buf)
+{
+	return -EOPNOTSUPP;
+}
+#endif // IS_ENABLED(CONFIG_MDSS_HFI)
 
 #endif  // _HFI_MSM_DRV_H_

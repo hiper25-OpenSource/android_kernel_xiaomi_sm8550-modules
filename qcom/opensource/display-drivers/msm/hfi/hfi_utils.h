@@ -64,6 +64,7 @@ enum hfi_util_prop_type {
 	HFI_VAL_U32_ARRAY,
 };
 
+#if IS_ENABLED(CONFIG_MDSS_HFI)
 /**
  * hfi_util_kv_helper_alloc - helper function to allocate size for kv pair
  * @count:	Number of kv pair
@@ -173,5 +174,86 @@ u32 hfi_util_u32_prop_helper_get_size(struct hfi_util_u32_prop_helper *prop_help
  */
 void *hfi_util_u32_prop_helper_get_payload_addr(struct hfi_util_u32_prop_helper *prop_helper);
 
+#else
+static inline struct hfi_util_kv_helper *hfi_util_kv_helper_alloc(u32 count)
+{
+	return NULL;
+}
+
+static inline int hfi_util_kv_helper_reset(struct hfi_util_kv_helper *kv_helper)
+{
+	return 0;
+}
+
+static inline int hfi_util_kv_helper_add(struct hfi_util_kv_helper *kv_helper, u32 key, u32 *value)
+{
+	return -EOPNOTSUPP;
+}
+
+static inline u32 hfi_util_kv_helper_get_count(struct hfi_util_kv_helper *kv_helper)
+{
+	return 0;
+}
+
+static inline void *hfi_util_kv_helper_get_payload_addr(struct hfi_util_kv_helper *kv_helper)
+{
+	return NULL;
+}
+
+static inline void hfi_util_kv_helper_dump(struct hfi_util_kv_helper *kv_helper)
+{
+}
+
+static inline int hfi_util_kv_parser_init(struct hfi_util_kv_parser *kv_parser, u32 bytes,
+		u32 *payload)
+{
+	return -EOPNOTSUPP;
+}
+
+static inline int hfi_util_kv_parser_get_next(struct hfi_util_kv_parser *kv_parser, u32 move,
+		u32 *hfi_prop, u32 **payload, u32 *max_words)
+{
+	return -EOPNOTSUPP;
+}
+
+static inline struct hfi_util_u32_prop_helper *hfi_util_u32_prop_helper_alloc(u32 count)
+{
+	return NULL;
+}
+
+static inline int hfi_util_u32_prop_helper_add_prop(struct hfi_util_u32_prop_helper *prop_helper,
+		u32 prop_id, enum hfi_util_prop_type type, const void *prop_value, u32 sz)
+{
+	return -EOPNOTSUPP;
+}
+
+static inline int hfi_util_u32_prop_helper_add_prop_by_obj(
+		struct hfi_util_u32_prop_helper *prop_helper, u32 prop_id, u32 obj_id,
+		enum hfi_util_prop_type type, const void *prop_value, u32 sz)
+{
+	return -EOPNOTSUPP;
+}
+
+static inline int hfi_util_u32_prop_helper_reset(struct hfi_util_u32_prop_helper *prop_helper)
+{
+	return 0;
+}
+
+static inline u32 hfi_util_u32_prop_helper_prop_count(struct hfi_util_u32_prop_helper *prop_helper)
+{
+	return 0;
+}
+
+static inline u32 hfi_util_u32_prop_helper_get_size(struct hfi_util_u32_prop_helper *prop_helper)
+{
+	return 0;
+}
+
+static inline void *hfi_util_u32_prop_helper_get_payload_addr(
+		struct hfi_util_u32_prop_helper *prop_helper)
+{
+	return NULL;
+}
+#endif // IS_ENABLED(CONFIG_MDSS_HFI)
 
 #endif  // _HFI_UTILS_H_
