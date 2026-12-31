@@ -17,7 +17,7 @@
 #include "dsi_display.h"
 #include "dsi_ctrl_hw.h"
 #include "dsi_parser.h"
-#include "../../../../kernel/irq/internals.h"
+#include <linux/irq.h>
 #include "sde_connector.h"
 #include "sde_trace.h"
 #include "mi_dsi_panel.h"
@@ -188,7 +188,7 @@ int mi_dsi_panel_esd_irq_ctrl_locked(struct dsi_panel *panel,
 				bool enable)
 {
 	struct mi_dsi_panel_cfg *mi_cfg;
-	struct irq_desc *desc;
+	struct irq_data *irq_data;
 
 	if (!panel || !panel->panel_initialized) {
 		DISP_ERROR("Panel not ready!\n");
@@ -200,9 +200,10 @@ int mi_dsi_panel_esd_irq_ctrl_locked(struct dsi_panel *panel,
 		if (mi_cfg->esd_err_irq) {
 			if (enable) {
 				if (!mi_cfg->esd_err_enabled) {
-					desc = irq_to_desc(mi_cfg->esd_err_irq);
-					if (!irq_settings_is_level(desc))
-						desc->istate &= ~IRQS_PENDING;
+					irq_data = irq_get_irq_data(mi_cfg->esd_err_irq);
+					if (irq_data && !irqd_is_level_type(irq_data))
+						irq_set_irqchip_state(mi_cfg->esd_err_irq,
+							IRQCHIP_STATE_PENDING, false);
 					enable_irq_wake(mi_cfg->esd_err_irq);
 					enable_irq(mi_cfg->esd_err_irq);
 					mi_cfg->esd_err_enabled = true;
