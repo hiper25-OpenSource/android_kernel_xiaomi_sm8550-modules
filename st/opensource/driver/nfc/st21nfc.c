@@ -1306,8 +1306,7 @@ static const struct acpi_gpio_mapping acpi_st21nfc_gpios[] = {
 	{ "clkreq-gpios", &clkreq_gpios, 1 },
 };
 
-static int st21nfc_probe(struct i2c_client *client,
-			 const struct i2c_device_id *id)
+static int st21nfc_probe(struct i2c_client *client)
 {
 	int ret;
 	struct st21nfc_device *st21nfc_dev;
@@ -1532,7 +1531,7 @@ err_pidle_workqueue:
 	return ret;
 }
 
-static int st21nfc_remove(struct i2c_client *client)
+static void st21nfc_remove(struct i2c_client *client)
 {
 	struct st21nfc_device *st21nfc_dev = i2c_get_clientdata(client);
 
@@ -1562,7 +1561,6 @@ static int st21nfc_remove(struct i2c_client *client)
 	if (!IS_ERR_OR_NULL(st21nfc_dev->gpiod_clkreq)) {
 		devm_gpiod_put(&client->dev,st21nfc_dev->gpiod_clkreq);
 	}
-	return 0;
 }
 
 static int st21nfc_suspend(struct device *device)
