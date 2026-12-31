@@ -3939,7 +3939,8 @@ static int dsi_panel_parse_phy_timing(struct dsi_display_mode *mode,
 	return rc;
 }
 
-static int dsi_panel_parse_dsc_params(struct dsi_display_mode *mode,
+static int dsi_panel_parse_dsc_params(struct dsi_panel *panel,
+				struct dsi_display_mode *mode,
 				struct dsi_parser_utils *utils)
 {
 	u32 data;
@@ -5760,7 +5761,7 @@ int dsi_panel_get_mode(struct dsi_panel *panel,
 				DSI_ERR("failed to parse dynamic clk rates, rc=%d\n", rc);
 		}
 
-		rc = dsi_panel_parse_dsc_params(mode, utils);
+		rc = dsi_panel_parse_dsc_params(panel, mode, utils);
 		if (rc) {
 			DSI_ERR("failed to parse dsc params, rc=%d\n", rc);
 			goto parse_fail;
