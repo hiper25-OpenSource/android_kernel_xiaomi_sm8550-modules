@@ -339,8 +339,13 @@ struct dma_fence *kgsl_timeline_fence_alloc(struct kgsl_timeline *timeline,
 		return ERR_PTR(-ENOENT);
 	}
 
+#if (KERNEL_VERSION(6, 18, 0) <= LINUX_VERSION_CODE)
+	dma_fence_init64(&fence->base, &timeline_fence_ops,
+		&timeline->lock, timeline->context, seqno);
+#else
 	dma_fence_init(&fence->base, &timeline_fence_ops,
 		&timeline->lock, timeline->context, seqno);
+#endif
 
 	INIT_LIST_HEAD(&fence->node);
 
