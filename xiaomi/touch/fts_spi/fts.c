@@ -7663,7 +7663,7 @@ static int fts_probe(struct spi_device *client)
 #endif
 
 	if (info->fts_tp_class == NULL)
-		info->fts_tp_class = class_create(THIS_MODULE, "touch_fts");
+		info->fts_tp_class = class_create("touch_fts");
 	info->fts_touch_dev = device_create(info->fts_tp_class, NULL,
 					    DCHIP_ID_0, info, FTS_TOUCH_DEV_NAME);
 
@@ -7792,10 +7792,10 @@ ProbeErrorExit_0:
  * This function is called when the driver need to be removed.
  */
 #ifdef I2C_INTERFACE
-static int fts_remove(struct i2c_client *client)
+static void fts_remove(struct i2c_client *client)
 {
 #else
-static int fts_remove(struct spi_device *client)
+static void fts_remove(struct spi_device *client)
 {
 #endif
 
@@ -7858,8 +7858,6 @@ static int fts_remove(struct spi_device *client)
 #endif
 	/* free all */
 	kfree(info);
-
-	return OK;
 }
 
 /**
