@@ -190,7 +190,10 @@ def define_target_variant_module(target, variant):
             "CONFIG_DEVFREQ_GOV_QCOM_ADRENO_TZ": { False: [ "governor_msm_adreno_tz.c" ] },
             "CONFIG_DEVFREQ_GOV_QCOM_GPUBW_MON": { False: [ "governor_gpubw_mon.c" ] }
         },
-        deps = ddk_deps + ext_deps,
+        deps = ddk_deps + ext_deps + [
+            modules_label("qcom/opensource/mm-drivers/hw_fence:hw_fence_headers"),
+        ],
+        copts = ["-Wno-missing-prototypes"],
         includes = ["include", "."],
         kernel_build = kernel_build,
         visibility = [soc_label("__pkg__")]
