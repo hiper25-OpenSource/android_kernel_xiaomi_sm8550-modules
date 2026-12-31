@@ -139,7 +139,7 @@ ssize_t mi_disp_read(struct file *filp, char __user *buffer,
 			unsigned copy_length = length - e->offset;
 			bool partial_read = false;
 
-			DISP_DEBUG("length is: %d, offset is: %d, count is %d",
+			DISP_DEBUG("length is: %u, offset is: %u, count is %zu",
 					length, e->offset, count);
 
 			if (copy_length > count - ret) {

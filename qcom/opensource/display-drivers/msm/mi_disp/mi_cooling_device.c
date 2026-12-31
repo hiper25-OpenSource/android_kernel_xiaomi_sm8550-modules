@@ -51,11 +51,11 @@ static int mi_sde_cdev_set_cur_brightness(struct thermal_cooling_device *cdev,
 	disp_cdev->thermal_state = state;
 	if (mi_sde_cdev->panel->mi_cfg.thermal_dimming_enabled) {
 		sysfs_notify(&cdev->device.kobj, NULL, "cur_state");
-		DISP_TIME_INFO("thermal dimming:set thermal_brightness_limit to %d percent\n",
+		DISP_TIME_INFO("thermal dimming:set thermal_brightness_limit to %lu percent\n",
 				state);
 	} else {
        brightness_lvl = mi_sde_cdev->panel->mi_cfg.max_brightness_clone * state / 200;
-	   DISP_TIME_INFO("thermal dimming:set thermal_brightness_limit to %d\n",
+	   DISP_TIME_INFO("thermal dimming:set thermal_brightness_limit to %lu\n",
 			   brightness_lvl);
 		blocking_notifier_call_chain(&disp_cdev->notifier_head,
 				brightness_lvl, (void *)disp_cdev->bd);
@@ -88,7 +88,7 @@ static struct thermal_cooling_device_ops mi_sde_cdev_ops = {
 	.set_cur_state = mi_sde_cdev_set_cur_brightness,
 };
 
-int mi_backlight_cdev_register(struct sde_cdev *disp_cdev,
+static int mi_backlight_cdev_register(struct sde_cdev *disp_cdev,
 					struct device *dev,
 					struct backlight_device *bd,
 					struct notifier_block *n)
@@ -136,8 +136,8 @@ int mi_sde_backlight_setup(struct sde_connector *c_conn,
 	int rc = 0;
 
 	if (c_conn->connector_type != DRM_MODE_CONNECTOR_DSI) {
-		DISP_ERROR("please check connector_type: %s\n",
-			drm_get_connector_type_name(c_conn->connector_type));
+		DISP_ERROR("please check connector_type: %u\n",
+			c_conn->connector_type);
 		return 0;
 	}
 

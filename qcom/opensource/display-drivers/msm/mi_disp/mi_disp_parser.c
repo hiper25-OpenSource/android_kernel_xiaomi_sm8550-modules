@@ -11,6 +11,7 @@
 #include <linux/of_gpio.h>
 
 #include "mi_disp_print.h"
+#include "mi_disp_parser.h"
 #include "dsi_panel.h"
 #include "dsi_parser.h"
 #include "mi_panel_id.h"
@@ -113,7 +114,7 @@ static void mi_dsi_panel_parse_lhbm_config(struct dsi_panel *panel)
 		(mi_get_panel_id(panel->mi_cfg.mi_panel_id) == N11_PANEL_PA)) {
 		lhbm_ptr = qcom_smem_get(QCOM_SMEM_HOST_ANY, SMEM_SW_DISPLAY_LHBM_TABLE, &item_size);
 		if (!IS_ERR(lhbm_ptr) && item_size > 0) {
-			DSI_INFO("lhbm data size %d\n", item_size);
+			DSI_INFO("lhbm data size %zu\n", item_size);
 			memcpy(mi_cfg->lhbm_rgb_param, lhbm_ptr, item_size);
 			for (i = 1; i < item_size; i += 2) {
 				tmp = ((mi_cfg->lhbm_rgb_param[i-1]) << 8) | mi_cfg->lhbm_rgb_param[i];
@@ -130,7 +131,7 @@ static void mi_dsi_panel_parse_lhbm_config(struct dsi_panel *panel)
 	} else if (mi_get_panel_id(panel->mi_cfg.mi_panel_id) == M1_PANEL_PA) {
 		lhbm_ptr = qcom_smem_get(QCOM_SMEM_HOST_ANY, SMEM_SW_DISPLAY_LHBM_TABLE, &item_size);
 		if (!IS_ERR(lhbm_ptr) && item_size > 0) {
-			DSI_INFO("lhbm data size %d\n", item_size);
+			DSI_INFO("lhbm data size %zu\n", item_size);
 			memcpy(mi_cfg->lhbm_param, lhbm_ptr, item_size);
 			for (i = 1; i < item_size; i += 2) {
 				tmp = ((mi_cfg->lhbm_param[i-1]) << 8) | mi_cfg->lhbm_param[i];

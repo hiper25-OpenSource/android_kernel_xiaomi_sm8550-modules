@@ -462,4 +462,5 @@ int mi_dsi_panel_cal_update_peak_hdr_gamma_N11(struct dsi_panel *panel);
 int mi_dsi_panel_cal_send_peak_hdr_gamma(struct dsi_panel *panel);
 int mi_dsi_panel_set_nolp_locked(struct dsi_panel *panel);
 bool mi_dsi_panel_new_aod(struct dsi_panel *panel);
+int mi_dsi_panel_update_doze_cmd_locked(struct dsi_panel *panel, u8 value);
 #endif /* _MI_DSI_PANEL_H_ */
