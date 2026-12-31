@@ -1,0 +1,26 @@
+# SPDX-FileCopyrightText: The LineageOS Project
+# SPDX-License-Identifier: GPL-2.0-only
+
+load("//build/kernel/kleaf:kernel.bzl", "ddk_module")
+load(":repo_paths.bzl", "soc_label")
+
+package(default_visibility = ["//visibility:public"])
+
+[
+    ddk_module(
+        name = "kalama_{}_stm_st54se_gpio".format(variant),
+        srcs = [
+            "st54spi_gpio.c",
+        ],
+        out = "stm_st54se_gpio.ko",
+        kernel_build = soc_label("kalama_{}_base_kernel".format(variant)),
+        deps = [
+            soc_label("all_headers"),
+        ],
+        copts = [
+            "-Wno-misleading-indentation",
+            "-Wno-missing-prototypes",
+        ],
+    )
+    for variant in ["perf", "consolidate"]
+]
