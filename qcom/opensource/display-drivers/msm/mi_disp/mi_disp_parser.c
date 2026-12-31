@@ -27,9 +27,9 @@ int mi_dsi_panel_parse_esd_gpio_config(struct dsi_panel *panel)
 	struct dsi_parser_utils *utils = &panel->utils;
 	struct mi_dsi_panel_cfg *mi_cfg = &panel->mi_cfg;
 
-	mi_cfg->esd_err_irq_gpio = of_get_named_gpio_flags(
-			utils->data, "mi,esd-err-irq-gpio",
-			0, (enum of_gpio_flags *)&(mi_cfg->esd_err_irq_flags));
+	mi_cfg->esd_err_irq_gpio = of_get_named_gpio(
+			utils->data, "mi,esd-err-irq-gpio", 0);
+	mi_cfg->esd_err_irq_flags = 0;
 	if (gpio_is_valid(mi_cfg->esd_err_irq_gpio)) {
 		mi_cfg->esd_err_irq = gpio_to_irq(mi_cfg->esd_err_irq_gpio);
 		rc = gpio_request(mi_cfg->esd_err_irq_gpio, "esd_err_irq_gpio");
