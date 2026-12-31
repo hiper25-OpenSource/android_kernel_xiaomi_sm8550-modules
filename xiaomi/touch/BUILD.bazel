@@ -1,0 +1,66 @@
+# SPDX-FileCopyrightText: The LineageOS Project
+# SPDX-License-Identifier: GPL-2.0-only
+
+load("//build/kernel/kleaf:kernel.bzl", "ddk_headers", "ddk_module")
+load(":repo_paths.bzl", "soc_label")
+
+package(default_visibility = ["//visibility:public"])
+
+ddk_headers(
+    name = "xiaomi_touch_headers",
+    hdrs = [
+        "include/uapi/linux/xiaomi_touch.h",
+        "xiaomi/xiaomi_touch.h",
+    ],
+    includes = [
+        "include/uapi",
+        "xiaomi",
+    ],
+)
+
+[
+    (
+        ddk_module(
+            name = "kalama_{}_xiaomi-touch".format(variant),
+            srcs = [
+                "xiaomi/xiaomi_touch.c",
+                "xiaomi/xiaomi_touch.h",
+            ],
+            out = "xiaomi-touch.ko",
+            hdrs = [":xiaomi_touch_headers"],
+            includes = ["include/uapi", "xiaomi"],
+            kernel_build = soc_label("kalama_{}_base_kernel".format(variant)),
+            local_defines = ["CONFIG_TOUCHSCREEN_XIAOMI_TOUCHFEATURE"],
+            deps = [
+                soc_label("all_headers"),
+                soc_label("kalama_{}/drivers/soc/qcom/panel_event_notifier".format(variant)),
+            ],
+            copts = ["-Wno-missing-prototypes"],
+        ),
+        ddk_module(
+            name = "kalama_{}_fts_touch_spi".format(variant),
+            srcs = glob([
+                "fts_spi/*.c",
+                "fts_spi/*.h",
+                "fts_spi/fts_lib/*.c",
+                "fts_spi/fts_lib/*.h",
+            ]),
+            out = "fts_touch_spi.ko",
+            includes = ["include/uapi", "xiaomi", "fts_spi", "fts_spi/fts_lib"],
+            kernel_build = soc_label("kalama_{}_base_kernel".format(variant)),
+            local_defines = [
+                "CONFIG_I2C_BY_DMA",
+                "CONFIG_TOUCHSCREEN_ST_FTS_V521_SPI",
+                "CONFIG_TOUCHSCREEN_XIAOMI_TOUCHFEATURE",
+            ],
+            deps = [
+                ":kalama_{}_xiaomi-touch".format(variant),
+                ":xiaomi_touch_headers",
+                soc_label("all_headers"),
+                soc_label("kalama_{}/drivers/soc/qcom/panel_event_notifier".format(variant)),
+            ],
+            copts = ["-Wno-missing-prototypes"],
+        ),
+    )
+    for variant in ["perf", "consolidate"]
+]
