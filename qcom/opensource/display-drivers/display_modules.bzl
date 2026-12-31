@@ -266,8 +266,6 @@ module_entry(
     config_deps = {
         "CONFIG_QTI_HW_FENCE": [
             modules_label("qcom/opensource/mm-drivers/hw_fence:%b_msm_hw_fence"),
-            modules_label("qcom/opensource/synx-kernel:%b_modules"),
-            modules_label("qcom/opensource/synx-kernel:synx_headers"),
         ],
         "CONFIG_QCOM_SPEC_SYNC": [
             modules_label("qcom/opensource/mm-drivers/sync_fence:%b_sync_fence"),
@@ -287,7 +285,7 @@ module_entry(
         ],
         "CONFIG_QTI_HFI_CORE": [
             modules_label("qcom/opensource/mm-drivers/hfi_core:%b_msm_hfi_core"),
-            modules_label("qcom/opensource/mm-drivers/hfi_core:hfi_core_headers")
+            modules_label("qcom/opensource/mm-drivers/hfi_core:hfi_core_headers"),
         ],
     },
 )
