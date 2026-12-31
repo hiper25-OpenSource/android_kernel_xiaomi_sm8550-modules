@@ -32,6 +32,7 @@
 #include <linux/kernel.h>
 #include <linux/module.h>
 #include <linux/slab.h>
+#include <linux/vmalloc.h>
 #include <linux/input.h>
 #include <linux/input/mt.h>
 #include <linux/interrupt.h>
@@ -51,6 +52,7 @@
 #include <linux/gpio.h>
 #include <linux/of_gpio.h>
 #include <linux/regulator/consumer.h>
+#include <linux/pinctrl/consumer.h>
 
 #include <linux/notifier.h>
 #include <linux/backlight.h>
@@ -3650,6 +3652,7 @@ static void fts_enter_pointer_event_handler(struct fts_ts_info *info,
 			__set_bit(touchId, &info->stylus_id);
 			break;
 		}
+		fallthrough;
 #endif
 	case TOUCH_TYPE_FINGER:
 		/*logError(0, "%s  %s : It is a finger!\n",tag,__func__); */
@@ -3771,6 +3774,7 @@ static void fts_leave_pointer_event_handler(struct fts_ts_info *info,
 			__clear_bit(touchId, &info->stylus_id);
 			break;
 		}
+		fallthrough;
 #endif
 
 	case TOUCH_TYPE_FINGER:
