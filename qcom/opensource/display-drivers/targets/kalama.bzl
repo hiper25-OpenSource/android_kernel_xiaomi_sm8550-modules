@@ -34,5 +34,6 @@ def define_kalama():
                     "CONFIG_DRM_SDE_VM",
                     "CONFIG_QCOM_SPEC_SYNC",
                     "CONFIG_THERMAL_OF",
+                    "CONFIG_MI_DISP",
                 ],
             )
