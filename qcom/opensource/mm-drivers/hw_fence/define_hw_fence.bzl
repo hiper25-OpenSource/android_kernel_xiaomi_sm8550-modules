@@ -1,6 +1,6 @@
 load(":repo_paths.bzl", "modules_label", "soc_label")
 load("//build/kernel/kleaf:kernel.bzl", "ddk_module")
-load("//vendor/qcom/sm8850-modules/qcom/opensource/mm-drivers:target_variants.bzl", "get_all_variants")
+load("//vendor/xiaomi/sm8550-modules/qcom/opensource/mm-drivers:target_variants.bzl", "get_all_variants")
 load("@rules_pkg//pkg:install.bzl", "pkg_install")
 load("@rules_pkg//pkg:mappings.bzl", "pkg_files", "strip_prefix")
 
@@ -22,6 +22,12 @@ def _define_module(target, variant):
         target_config = "defconfig"
     else:
         target_config = "{}_defconfig".format(target)
+
+    hw_fence_deps = deps + [
+        modules_label("qcom/opensource/mm-drivers:mm_drivers_headers"),
+    ]
+    if target != "kalama":
+        hw_fence_deps.append(modules_label("qcom/opensource/synx-kernel:synx_headers"))
 
     ddk_module(
         name = "{}_msm_hw_fence".format(tv),
@@ -49,10 +55,8 @@ def _define_module(target, variant):
                 True: ["src/hw_fence_drv_virtio.c"],
             }
         },
-        deps = deps + [
-            modules_label("qcom/opensource/synx-kernel:synx_headers"),
-            modules_label("qcom/opensource/mm-drivers:mm_drivers_headers"),
-        ],
+        deps = hw_fence_deps,
+        copts = ["-Wno-missing-prototypes"],
         kernel_build = kernel_build,
     )
 
