@@ -1,0 +1,39 @@
+# SPDX-FileCopyrightText: The LineageOS Project
+# SPDX-License-Identifier: GPL-2.0-only
+
+load("//build/kernel/kleaf:kernel.bzl", "ddk_module")
+load(":repo_paths.bzl", "soc_label")
+
+package(default_visibility = ["//visibility:public"])
+
+[
+    (
+        ddk_module(
+            name = "kalama_{}_qcom_pm8008-regulator".format(variant),
+            srcs = [
+                "qcom_pm8008-regulator.c",
+            ],
+            out = "qcom_pm8008-regulator.ko",
+            kernel_build = soc_label("kalama_{}_base_kernel".format(variant)),
+            deps = [
+                soc_label("all_headers"),
+                soc_label("kalama_{}/drivers/regulator/debug-regulator".format(variant)),
+            ],
+            copts = ["-Wno-missing-prototypes"],
+        ),
+        ddk_module(
+            name = "kalama_{}_wl2866d".format(variant),
+            srcs = [
+                "wl2866d.c",
+            ],
+            out = "wl2866d.ko",
+            kernel_build = soc_label("kalama_{}_base_kernel".format(variant)),
+            deps = [
+                soc_label("all_headers"),
+                soc_label("kalama_{}/drivers/regulator/debug-regulator".format(variant)),
+            ],
+            copts = ["-Wno-missing-prototypes"],
+        ),
+    )
+    for variant in ["perf", "consolidate"]
+]
