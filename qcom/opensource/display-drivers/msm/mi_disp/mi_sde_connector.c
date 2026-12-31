@@ -88,7 +88,7 @@ static irqreturn_t mi_esd_err_irq_handle(int irq, void *data)
 				mi_disp_mievent_int(MI_DISP_PRIMARY,MI_EVENT_PRI_PANEL_IRQ_ESD);
 			else
 				mi_disp_mievent_int(MI_DISP_SECONDARY,MI_EVENT_SEC_PANEL_IRQ_ESD);
-			_sde_connector_report_panel_dead(c_conn, false);
+			sde_connector_report_panel_dead(c_conn, false);
 		} else {
 			c_conn->panel_dead = true;
 			event.type = DRM_EVENT_PANEL_DEAD;
@@ -290,14 +290,14 @@ int mi_sde_connector_flat_fence(struct drm_connector *connector)
 		flat_mode_val = mi_cfg->feature_val[DISP_FEATURE_FLAT_MODE];
 		if (flat_mode_val != mi_cfg->flat_cfg.cur_flat_state) {
 			if (flat_mode_val == FEATURE_ON) {
-				dsi_panel_tx_cmd_set(dsi_display->panel, DSI_CMD_SET_MI_FLAT_MODE_ON);
+				dsi_panel_tx_cmd_set(dsi_display->panel, DSI_CMD_SET_MI_FLAT_MODE_ON, false);
 				sde_encoder_wait_for_event(c_conn->encoder,MSM_ENC_VBLANK);
-				dsi_panel_tx_cmd_set(dsi_display->panel, DSI_CMD_SET_MI_FLAT_MODE_SEC_ON);
+				dsi_panel_tx_cmd_set(dsi_display->panel, DSI_CMD_SET_MI_FLAT_MODE_SEC_ON, false);
 				DISP_INFO("DSI_CMD_SET_MI_FLAT_MODE_ON sync with te");
 			} else {
-				dsi_panel_tx_cmd_set(dsi_display->panel, DSI_CMD_SET_MI_FLAT_MODE_OFF);
+				dsi_panel_tx_cmd_set(dsi_display->panel, DSI_CMD_SET_MI_FLAT_MODE_OFF, false);
 				sde_encoder_wait_for_event(c_conn->encoder,MSM_ENC_VBLANK);
-				dsi_panel_tx_cmd_set(dsi_display->panel, DSI_CMD_SET_MI_FLAT_MODE_SEC_OFF);
+				dsi_panel_tx_cmd_set(dsi_display->panel, DSI_CMD_SET_MI_FLAT_MODE_SEC_OFF, false);
 				DISP_INFO("DSI_CMD_SET_MI_FLAT_MODE_OFF sync with te");
 			}
 			mi_disp_feature_event_notify_by_type(mi_get_disp_id(dsi_display->display_type),

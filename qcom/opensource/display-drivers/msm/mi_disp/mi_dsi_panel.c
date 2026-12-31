@@ -286,7 +286,7 @@ static void mi_disp_timming_switch_delayed_work_handler(struct kthread_work *wor
 
 	dsi_panel_acquire_panel_lock(dsi_panel);
 	if (dsi_panel->panel_initialized) {
-		dsi_panel_tx_cmd_set(dsi_panel, DSI_CMD_SET_MI_FRAME_SWITCH_MODE_SEC);
+		dsi_panel_tx_cmd_set(dsi_panel, DSI_CMD_SET_MI_FRAME_SWITCH_MODE_SEC, false);
 		DISP_INFO("DSI_CMD_SET_MI_FRAME_SWITCH_MODE_SEC\n");
 	} else {
 		DISP_ERROR("Panel not initialized, don't send DSI_CMD_SET_MI_FRAME_SWITCH_MODE_SEC\n");
@@ -666,7 +666,7 @@ int mi_dsi_panel_set_gamma_update_reg(struct dsi_panel *panel, u32 bl_lvl)
 					ktime_to_us(cur_time - mi_cfg->last_mode_switch_time));
 			usleep_range(vsync_period_us, vsync_period_us + 10);
 		}
-		rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_AUTO_UPDATE_GAMMA);
+		rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_AUTO_UPDATE_GAMMA, false);
 		DISP_INFO("send auto update gamma cmd\n");
 		if (rc)
 			DISP_ERROR("failed to set DSI_CMD_SET_MI_AUTO_UPDATE_GAMMA: %d\n");
@@ -730,7 +730,7 @@ int mi_dsi_first_timing_switch(struct dsi_panel *panel)
 		DISP_INFO("sleep after timing switch, vsync_period = %d", vsync_period_us);
 		usleep_range(vsync_period_us, vsync_period_us + 10);
 
-		rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_AUTO_UPDATE_GAMMA);
+		rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_AUTO_UPDATE_GAMMA, false);
 		DISP_INFO("send auto update gamma cmd\n");
 		if (rc)
 			DISP_ERROR("failed to set DSI_CMD_SET_MI_AUTO_UPDATE_GAMMA: %d\n");
@@ -847,7 +847,7 @@ bool is_backlight_set_skip(struct dsi_panel *panel, u32 bl_lvl)
 		if (bl_lvl == 0){
 			mi_cfg->feature_val[DISP_FEATURE_PEAK_HDR_MODE] = false;
 			mi_dsi_update_timing_switch_and_flat_mode_cmd(panel, DSI_CMD_SET_MI_FLAT_MODE_OFF);
-			dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_FLAT_MODE_OFF);
+			dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_FLAT_MODE_OFF, false);
 			return false;
 		}
 		else{
@@ -907,10 +907,10 @@ void mi_dsi_panel_update_dimming_frame(struct dsi_panel *panel, u8 dimming_switc
 
 	if (dimming_switch_state != dimming_switch) {
 		if (dimming_switch == DIMMING_SPEED_SWITCH_ON) {
-			dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_DIMMINGON);
+			dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_DIMMINGON, false);
 			DISP_INFO("[%s] panel set dimming on.\n", panel->type);
 		} else if (dimming_switch == DIMMING_SPEED_SWITCH_OFF) {
-			dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_DIMMINGOFF);
+			dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_DIMMINGOFF, false);
 			DISP_INFO("[%s] panel set dimming off.\n", panel->type);
 		}
 		dimming_switch_state = dimming_switch;
@@ -918,10 +918,10 @@ void mi_dsi_panel_update_dimming_frame(struct dsi_panel *panel, u8 dimming_switc
 
 	if (dimming_switch_state == DIMMING_SPEED_SWITCH_ON) {
 		if (frame == DIMMING_SPEED_8FRAME && frame_state != frame) {
-			dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_DIMMING_8FRAME);
+			dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_DIMMING_8FRAME, false);
 			DISP_INFO("[%s] panel set dimming frame %d.\n", panel->type, frame);
 		} else if (frame == DIMMING_SPEED_4FRAME && frame_state != frame) {
-			dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_DIMMING_4FRAME);
+			dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_DIMMING_4FRAME, false);
 			DISP_INFO("[%s] panel set dimming frame %d.\n", panel->type, frame);
 		}
 	}
@@ -1274,7 +1274,7 @@ int mi_dsi_panel_write_cmd_set(struct dsi_panel *panel,
 		if (state == DSI_CMD_SET_STATE_LP)
 			cmds->msg.flags |= MIPI_DSI_MSG_USE_LPM;
 
-		len = dsi_host_transfer_sub(panel->host, cmds);
+		len = dsi_host_transfer_sub(panel->host, cmds, false);
 		if (len < 0) {
 			rc = len;
 			DISP_ERROR("failed to set cmds, rc=%d\n", rc);
@@ -1395,7 +1395,7 @@ int mi_dsi_panel_write_dsi_cmd_set(struct dsi_panel *panel,
 		cmds++;
 	}
 
-	rc = dsi_panel_tx_cmd_set(panel, type);
+	rc = dsi_panel_tx_cmd_set(panel, type, false);
 
 error:
 	mutex_unlock(&panel->panel_lock);
@@ -1489,7 +1489,7 @@ int mi_dsi_panel_set_doze_brightness(struct dsi_panel *panel,
 				mi_get_panel_id_by_dsi_panel(panel) == M3_PANEL_PA) {
 				mi_dsi_update_51_mipi_cmd(panel, DSI_CMD_SET_MI_DOZE_HBM, 0);
 			}
-			rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_DOZE_HBM);
+			rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_DOZE_HBM, false);
 			if (rc) {
 				DISP_ERROR("[%s] failed to send DOZE_HBM cmd, rc=%d\n",
 					panel->type, rc);
@@ -1500,7 +1500,7 @@ int mi_dsi_panel_set_doze_brightness(struct dsi_panel *panel,
 				mi_get_panel_id_by_dsi_panel(panel) == M3_PANEL_PA) {
 				mi_dsi_update_51_mipi_cmd(panel, DSI_CMD_SET_MI_DOZE_LBM, 0);
 			}
-			rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_DOZE_LBM);
+			rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_DOZE_LBM, false);
 			if (rc) {
 				DISP_ERROR("[%s] failed to send DOZE_LBM cmd, rc=%d\n",
 					panel->type, rc);
@@ -1743,7 +1743,7 @@ int mi_dsi_panel_switch_page_locked(struct dsi_panel *panel, u8 page_index)
 		info++;
 	}
 
-	rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_SWITCH_PAGE);
+	rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_SWITCH_PAGE, false);
 	if (rc) {
 		DISP_ERROR("[%s] failed to send switch page(%d) cmd\n",
 			panel->type, page_index);
@@ -1817,7 +1817,7 @@ int mi_dsi_panel_read_and_update_flat_param_locked(struct dsi_panel *panel)
 
 	DISP_INFO("[%s] flat param update start\n", panel->type);
 
-	rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_PREPARE_READ_FLAT);
+	rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_PREPARE_READ_FLAT, false);
 	if (rc) {
 		DISP_ERROR("[%s] failed to send PREPARE_READ_FLAT cmd\n",
 			panel->type);
@@ -1878,7 +1878,7 @@ int mi_dsi_panel_read_and_update_flat_param_locked(struct dsi_panel *panel)
 		}
 	}
 
-	rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_PREPARE_READ_FLAT_OFF);
+	rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_PREPARE_READ_FLAT_OFF, false);
 	if (rc) {
 		DISP_ERROR("[%s] failed to send PREPARE_READ_FLAT_OFF cmd\n",
 			panel->type);
@@ -2504,11 +2504,11 @@ static int mi_dsi_send_flat_sync_with_te_locked(struct dsi_panel *panel,
 
 #ifdef DISPLAY_FACTORY_BUILD
 	if (enable) {
-		rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_FLAT_MODE_ON);
-		rc |= dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_FLAT_MODE_SEC_ON);
+		rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_FLAT_MODE_ON, false);
+		rc |= dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_FLAT_MODE_SEC_ON, false);
 	} else {
-		rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_FLAT_MODE_OFF);
-		rc |= dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_FLAT_MODE_SEC_OFF);
+		rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_FLAT_MODE_OFF, false);
+		rc |= dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_FLAT_MODE_SEC_OFF, false);
 	}
 	DISP_INFO("send flat %s cmd immediately", enable ? "ON" : "OFF");
 #else
@@ -2558,7 +2558,7 @@ int mi_dsi_panel_read_and_update_doze_param_locked(struct dsi_panel *panel)
 
 	DISP_INFO("[%s] DOZE param read cmd start\n", panel->type);
 
-	rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_DOZE_PARAM_READ);
+	rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_DOZE_PARAM_READ, false);
 	if (rc) {
 		DISP_ERROR("[%s] failed to send DOZE_PARAM_READ cmds, rc=%d\n",
 			panel->type, rc);
@@ -2579,7 +2579,7 @@ int mi_dsi_panel_read_and_update_doze_param_locked(struct dsi_panel *panel)
 		r_buf_doze_hbm[i] = r_buf[i];
 	}
 
-	rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_DOZE_PARAM_READ_END);
+	rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_DOZE_PARAM_READ_END, false);
 	if (rc) {
 		DISP_ERROR("[%s] failed to send DOZE_PARAM_READ cmds, rc=%d\n",
 			panel->type, rc);
@@ -2738,8 +2738,7 @@ int mi_dsi_panel_read_lhbm_white_param_locked(struct dsi_panel *panel)
 
 	if (mi_cfg->lhbm_w1000_update_flag) {
 		rdlength = 10;
-		rc = dsi_panel_tx_cmd_set(panel,
-			DSI_CMD_SET_MI_LOCAL_HBM_WHITE_1000NIT_GIRON_PRE_READ);
+		rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_LOCAL_HBM_WHITE_1000NIT_GIRON_PRE_READ, false);
 		if (rc) {
 			DISP_ERROR("[%s] failed to send HBM_WHITE_1000NIT_GIRON_PRE_READ cmds, rc=%d\n",
 				panel->type, rc);
@@ -2776,8 +2775,7 @@ int mi_dsi_panel_read_lhbm_white_param_locked(struct dsi_panel *panel)
 		memset(g_buf, 0, sizeof(g_buf));
 		memset(b_buf, 0, sizeof(b_buf));
 
-		rc = dsi_panel_tx_cmd_set(panel,
-			DSI_CMD_SET_MI_LOCAL_HBM_WHITE_1000NIT_GIROFF_PRE_READ);
+		rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_LOCAL_HBM_WHITE_1000NIT_GIROFF_PRE_READ, false);
 		if (rc) {
 			DISP_ERROR("[%s] failed to send HBM_WHITE_1000NIT_GIROFF_PRE_READ cmds, rc=%d\n",
 				panel->type, rc);
@@ -2824,8 +2822,7 @@ int mi_dsi_panel_read_lhbm_white_param_locked(struct dsi_panel *panel)
 	if (mi_cfg->lhbm_w110_update_flag) {
 		rdlength = 4;
 
-		rc = dsi_panel_tx_cmd_set(panel,
-			DSI_CMD_SET_MI_LOCAL_HBM_WHITE_110NIT_GIRON_PRE_READ);
+		rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_LOCAL_HBM_WHITE_110NIT_GIRON_PRE_READ, false);
 		if (rc) {
 			DISP_ERROR("[%s] failed to send HBM_WHITE_110NIT_GIRON_PRE_READ cmds, rc=%d\n",
 				panel->type, rc);
@@ -2862,8 +2859,7 @@ int mi_dsi_panel_read_lhbm_white_param_locked(struct dsi_panel *panel)
 		memset(g_buf, 0, sizeof(g_buf));
 		memset(b_buf, 0, sizeof(b_buf));
 
-		rc = dsi_panel_tx_cmd_set(panel,
-			DSI_CMD_SET_MI_LOCAL_HBM_WHITE_110NIT_GIROFF_PRE_READ);
+		rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_LOCAL_HBM_WHITE_110NIT_GIROFF_PRE_READ, false);
 		if (rc) {
 			DISP_ERROR("[%s] failed to send HBM_WHITE_110NIT_GIROFF_PRE_READ cmds, rc=%d\n",
 				panel->type, rc);
@@ -3383,9 +3379,9 @@ int mi_dsi_panel_set_round_corner_locked(struct dsi_panel *panel,
 
 	if (panel->mi_cfg.ddic_round_corner_enabled) {
 		if (enable)
-			rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_ROUND_CORNER_ON);
+			rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_ROUND_CORNER_ON, false);
 		else
-			rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_ROUND_CORNER_OFF);
+			rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_ROUND_CORNER_OFF, false);
 
 		if (rc)
 			DISP_ERROR("[%s] failed to send ROUND_CORNER(%s) cmds, rc=%d\n",
@@ -3448,10 +3444,10 @@ int mi_dsi_panel_set_dc_mode_locked(struct dsi_panel *panel, bool enable)
 
 	if (mi_cfg->dc_feature_enable) {
 		if (enable) {
-			rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_DC_ON);
+			rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_DC_ON, false);
 			mi_cfg->real_dc_state = FEATURE_ON;
 		} else {
-			rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_DC_OFF);
+			rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_DC_OFF, false);
 			mi_cfg->real_dc_state = FEATURE_OFF;
 		}
 
@@ -3497,41 +3493,41 @@ int mi_dsi_panel_set_lhbm_fod_locked(struct dsi_panel *panel,
 			mi_cfg->dimming_state = STATE_DIM_BLOCK;
 			mi_dsi_update_51_mipi_cmd(panel, DSI_CMD_SET_MI_LOCAL_HBM_OFF_TO_HBM,
 					mi_cfg->last_bl_level);
-			rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_LOCAL_HBM_OFF_TO_HBM);
+			rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_LOCAL_HBM_OFF_TO_HBM, false);
 		} else {
 			if (mi_get_panel_id(panel->mi_cfg.mi_panel_id) == M2_PANEL_PA) {
 				if (mi_cfg->is_em_cycle_16_pulse && mi_cfg->lhbm_gxzw && mi_cfg->feature_val[DISP_FEATURE_FP_STATUS] != AUTH_STOP) {
 					DISP_INFO("LOCAL_HBM_OFF_TO_0SIZE_LHBM\n");
-					rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_LOCAL_HBM_NORMAL_WHITE_1000NIT_PRE);
+					rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_LOCAL_HBM_NORMAL_WHITE_1000NIT_PRE, false);
 					mi_cfg->lhbm_0size_on = true;
 				} else if (mi_cfg->is_em_cycle_16_pulse) {
 					DISP_INFO("LOCAL_HBM_OFF_TO_NORMAL CVC\n");
 					mi_dsi_update_em_cycle_cmd(panel, DSI_CMD_SET_MI_LOCAL_HBM_OFF_TO_NORMAL_EM_CYCLE_16PULSE,
 						mi_cfg->last_bl_level);
-					rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_LOCAL_HBM_OFF_TO_NORMAL_EM_CYCLE_16PULSE);
+					rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_LOCAL_HBM_OFF_TO_NORMAL_EM_CYCLE_16PULSE, false);
 					mi_cfg->lhbm_0size_on = false;
 				} else {
 					DISP_INFO("LOCAL_HBM_OFF_TO_NORMAL\n");
 					mi_dsi_update_em_cycle_cmd(panel,DSI_CMD_SET_MI_LOCAL_HBM_OFF_TO_NORMAL,mi_cfg->last_bl_level);
-					rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_LOCAL_HBM_OFF_TO_NORMAL);
+					rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_LOCAL_HBM_OFF_TO_NORMAL, false);
 					mi_cfg->lhbm_0size_on = false;
 				}
 			} else {
 				DISP_INFO("LOCAL_HBM_OFF_TO_NORMAL\n");
 				if ( mi_get_panel_id_by_dsi_panel(panel) == N11_PANEL_PA) {
 					if (mi_cfg->last_bl_level <= mi_cfg->panel_3840pwm_dbv_threshold) {
-						rc |= dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_32PULSE_NO51);
+						rc |= dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_32PULSE_NO51, false);
 						mi_cfg->is_em_cycle_32_pulse = true;
 						DISP_INFO("LOCAL_HBM_OFF_TO_NORMAL set DSI_CMD_SET_MI_32PULSE_NO51\n");
 					} else {
-						rc |= dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_16PULSE_NO51);
+						rc |= dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_16PULSE_NO51, false);
 						mi_cfg->is_em_cycle_32_pulse = false;
 						DISP_INFO("LOCAL_HBM_OFF_TO_NORMAL set DSI_CMD_SET_MI_16PULSE_NO51\n");
 					}
 				}
 				mi_dsi_update_51_mipi_cmd(panel, DSI_CMD_SET_MI_LOCAL_HBM_OFF_TO_NORMAL,
 					mi_cfg->last_bl_level);
-				rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_LOCAL_HBM_OFF_TO_NORMAL);
+				rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_LOCAL_HBM_OFF_TO_NORMAL, false);
 				mi_cfg->lhbm_0size_on = false;
 			}
 			mi_cfg->dimming_state = STATE_DIM_RESTORE;
@@ -3580,13 +3576,13 @@ int mi_dsi_panel_set_lhbm_fod_locked(struct dsi_panel *panel,
 		}
 		if (mi_get_panel_id_by_dsi_panel(panel) == M2_PANEL_PA) {
 			DISP_INFO("LOCAL_HBM_OFF_TO_NORMAL_BACKLIGHT CVC\n");
-			rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_LOCAL_HBM_OFF_TO_NORMAL_EM_CYCLE_16PULSE);
+			rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_LOCAL_HBM_OFF_TO_NORMAL_EM_CYCLE_16PULSE, false);
 			mi_cfg->lhbm_0size_on = false;
 			mi_cfg->is_em_cycle_16_pulse = true;
 			panel->mi_cfg.aod_to_normal_statue = true;
 		} else {
 			DISP_INFO("LOCAL_HBM_OFF_TO_NORMAL_BACKLIGHT\n");
-			rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_LOCAL_HBM_OFF_TO_NORMAL);
+			rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_LOCAL_HBM_OFF_TO_NORMAL, false);
 			mi_cfg->lhbm_0size_on = false;
 			if (mi_cfg->need_fod_animal_in_normal)
 				panel->mi_cfg.aod_to_normal_statue = true;
@@ -3610,22 +3606,22 @@ int mi_dsi_panel_set_lhbm_fod_locked(struct dsi_panel *panel,
 
 		if (mi_cfg->is_em_cycle_16_pulse) {
 			DISP_INFO("LOCAL_HBM_OFF_TO_NORMAL_BACKLIGHT_RESTORE CVC\n");
-			rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_LOCAL_HBM_OFF_TO_NORMAL_EM_CYCLE_16PULSE);
+			rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_LOCAL_HBM_OFF_TO_NORMAL_EM_CYCLE_16PULSE, false);
 			mi_cfg->lhbm_0size_on = false;
 		} else {
 			DISP_INFO("LOCAL_HBM_OFF_TO_NORMAL_BACKLIGHT_RESTORE\n");
 			if (mi_get_panel_id_by_dsi_panel(panel) == N11_PANEL_PA) {
 				if (mi_cfg->last_bl_level > 0 && mi_cfg->last_bl_level <= mi_cfg->panel_3840pwm_dbv_threshold) {
-					rc |= dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_32PULSE_NO51);
+					rc |= dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_32PULSE_NO51, false);
 					mi_cfg->is_em_cycle_32_pulse = true;
 					DISP_INFO("LOCAL_HBM_OFF_TO_NORMAL_BACKLIGHT_RESTORE set DSI_CMD_SET_MI_32PULSE_NO51\n");
 				} else if (mi_cfg->last_bl_level > mi_cfg->panel_3840pwm_dbv_threshold) {
-					rc |= dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_16PULSE_NO51);
+					rc |= dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_16PULSE_NO51, false);
 					mi_cfg->is_em_cycle_32_pulse = false;
 					DISP_INFO("LOCAL_HBM_OFF_TO_NORMAL_BACKLIGHT_RESTORE set DSI_CMD_SET_MI_16PULSE_NO51\n");
 				}
 			}
-			rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_LOCAL_HBM_OFF_TO_NORMAL);
+			rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_LOCAL_HBM_OFF_TO_NORMAL, false);
 			mi_cfg->lhbm_0size_on = false;
 		}
 
@@ -3691,9 +3687,9 @@ int mi_dsi_panel_set_lhbm_fod_locked(struct dsi_panel *panel,
 				mi_cfg->feature_val[DISP_FEATURE_FLAT_MODE], update_bl_lvl);
 		}
 		if (mi_cfg->is_em_cycle_16_pulse)
-			rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_LOCAL_HBM_NORMAL_WHITE_1000NIT_EM_CYCLE_16PULSE);
+			rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_LOCAL_HBM_NORMAL_WHITE_1000NIT_EM_CYCLE_16PULSE, false);
 		else
-			rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_LOCAL_HBM_NORMAL_WHITE_1000NIT);
+			rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_LOCAL_HBM_NORMAL_WHITE_1000NIT, false);
 		break;
 	case LOCAL_HBM_NORMAL_WHITE_750NIT:
 		mi_dsi_panel_update_lhbm_param(panel,
@@ -3703,11 +3699,11 @@ int mi_dsi_panel_set_lhbm_fod_locked(struct dsi_panel *panel,
 		if (mi_cfg->is_em_cycle_16_pulse) {
 			DISP_INFO("LOCAL_HBM_NORMAL_WHITE_750NIT_CVC\n");
 			mi_cfg->dimming_state = STATE_DIM_BLOCK;
-			rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_LOCAL_HBM_NORMAL_WHITE_750NIT_EM_CYCLE_16PULSE);
+			rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_LOCAL_HBM_NORMAL_WHITE_750NIT_EM_CYCLE_16PULSE, false);
 		} else {
 			DISP_INFO("LOCAL_HBM_NORMAL_WHITE_750NIT\n");
 			mi_cfg->dimming_state = STATE_DIM_BLOCK;
-			rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_LOCAL_HBM_NORMAL_WHITE_750NIT);
+			rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_LOCAL_HBM_NORMAL_WHITE_750NIT, false);
 		}
 		break;
 	case LOCAL_HBM_NORMAL_WHITE_500NIT:
@@ -3718,11 +3714,11 @@ int mi_dsi_panel_set_lhbm_fod_locked(struct dsi_panel *panel,
 		if (mi_cfg->is_em_cycle_16_pulse) {
 			DISP_INFO("LOCAL_HBM_NORMAL_WHITE_500NIT_CVC\n");
 			mi_cfg->dimming_state = STATE_DIM_BLOCK;
-			rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_LOCAL_HBM_NORMAL_WHITE_500NIT_EM_CYCLE_16PULSE);
+			rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_LOCAL_HBM_NORMAL_WHITE_500NIT_EM_CYCLE_16PULSE, false);
 		} else {
 			DISP_INFO("LOCAL_HBM_NORMAL_WHITE_500NIT\n");
 			mi_cfg->dimming_state = STATE_DIM_BLOCK;
-			rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_LOCAL_HBM_NORMAL_WHITE_500NIT);
+			rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_LOCAL_HBM_NORMAL_WHITE_500NIT, false);
 		}
 		break;
 	case LOCAL_HBM_NORMAL_WHITE_110NIT:
@@ -3764,20 +3760,20 @@ int mi_dsi_panel_set_lhbm_fod_locked(struct dsi_panel *panel,
 				mi_cfg->feature_val[DISP_FEATURE_FLAT_MODE], update_bl_lvl);
 		}
 		if (mi_cfg->is_em_cycle_16_pulse) {
-			rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_LOCAL_HBM_NORMAL_WHITE_110NIT_EM_CYCLE_16PULSE);
+			rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_LOCAL_HBM_NORMAL_WHITE_110NIT_EM_CYCLE_16PULSE, false);
 		} else {
 			if (mi_get_panel_id_by_dsi_panel(panel) == N11_PANEL_PA) {
 				if (update_bl_lvl > 0 && update_bl_lvl <= mi_cfg->panel_3840pwm_dbv_threshold) {
-					rc |= dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_32PULSE_NO51);
+					rc |= dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_32PULSE_NO51, false);
 					mi_cfg->is_em_cycle_32_pulse = true;
 					DISP_INFO("LOCAL_HBM_NORMAL_WHITE_110NIT set DSI_CMD_SET_MI_32PULSE_NO51\n");
 				} else if (update_bl_lvl > mi_cfg->panel_3840pwm_dbv_threshold) {
-					rc |= dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_16PULSE_NO51);
+					rc |= dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_16PULSE_NO51, false);
 					mi_cfg->is_em_cycle_32_pulse = false;
 					DISP_INFO("LOCAL_HBM_NORMAL_WHITE_110NIT set DSI_CMD_SET_MI_16PULSE_NO51\n");
 				}
 			}
-			rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_LOCAL_HBM_NORMAL_WHITE_110NIT);
+			rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_LOCAL_HBM_NORMAL_WHITE_110NIT, false);
 		}
 		break;
 	case LOCAL_HBM_NORMAL_GREEN_500NIT:
@@ -3797,9 +3793,9 @@ int mi_dsi_panel_set_lhbm_fod_locked(struct dsi_panel *panel,
 			mi_cfg->feature_val[DISP_FEATURE_FLAT_MODE], mi_cfg->last_bl_level);
 		}
 		if (mi_cfg->is_em_cycle_16_pulse)
-			rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_LOCAL_HBM_NORMAL_GREEN_500NIT_EM_CYCLE_16PULSE);
+			rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_LOCAL_HBM_NORMAL_GREEN_500NIT_EM_CYCLE_16PULSE, false);
 		else
-			rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_LOCAL_HBM_NORMAL_GREEN_500NIT);
+			rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_LOCAL_HBM_NORMAL_GREEN_500NIT, false);
 		break;
 	case LOCAL_HBM_HLPM_WHITE_1000NIT:
 		DISP_INFO("LOCAL_HBM_HLPM_WHITE_1000NIT\n");
@@ -3832,11 +3828,11 @@ int mi_dsi_panel_set_lhbm_fod_locked(struct dsi_panel *panel,
 
 		if (mi_get_panel_id_by_dsi_panel(panel) == N11_PANEL_PA) {
 			if (update_bl_lvl > 0 && update_bl_lvl <= mi_cfg->panel_3840pwm_dbv_threshold) {
-				rc |= dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_32PULSE_NO51);
+				rc |= dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_32PULSE_NO51, false);
 				mi_cfg->is_em_cycle_32_pulse = true;
 				DISP_INFO("LOCAL_HBM_HLPM_WHITE_1000NIT set DSI_CMD_SET_MI_32PULSE_NO51\n");
 			} else if (update_bl_lvl > mi_cfg->panel_3840pwm_dbv_threshold) {
-				rc |= dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_16PULSE_NO51);
+				rc |= dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_16PULSE_NO51, false);
 				mi_cfg->is_em_cycle_32_pulse = false;
 				DISP_INFO("LOCAL_HBM_HLPM_WHITE_1000NIT set DSI_CMD_SET_MI_16PULSE_NO51\n");
 			}
@@ -3857,7 +3853,7 @@ int mi_dsi_panel_set_lhbm_fod_locked(struct dsi_panel *panel,
 				DSI_CMD_SET_MI_LOCAL_HBM_HLPM_WHITE_1000NIT,
 				mi_cfg->feature_val[DISP_FEATURE_FLAT_MODE], update_bl_lvl);
 		}
-		rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_LOCAL_HBM_HLPM_WHITE_1000NIT);
+		rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_LOCAL_HBM_HLPM_WHITE_1000NIT, false);
 		panel->mi_cfg.panel_state = PANEL_STATE_ON;
 		break;
 	case LOCAL_HBM_HLPM_WHITE_110NIT:
@@ -3904,20 +3900,20 @@ int mi_dsi_panel_set_lhbm_fod_locked(struct dsi_panel *panel,
 				DSI_CMD_SET_MI_LOCAL_HBM_HLPM_WHITE_110NIT,
 				mi_cfg->feature_val[DISP_FEATURE_FLAT_MODE], update_bl_lvl);
 		}
-		rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_LOCAL_HBM_HLPM_WHITE_110NIT);
+		rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_LOCAL_HBM_HLPM_WHITE_110NIT, false);
 		panel->mi_cfg.panel_state = PANEL_STATE_ON;
 		break;
 	case LOCAL_HBM_OFF_TO_HLPM:
 		DISP_INFO("LOCAL_HBM_OFF_TO_HLPM\n");
 		mi_cfg->dimming_state = STATE_DIM_BLOCK;
 		panel->mi_cfg.panel_state = PANEL_STATE_DOZE_HIGH;
-		rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_LOCAL_HBM_OFF_TO_HLPM);
+		rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_LOCAL_HBM_OFF_TO_HLPM, false);
 		break;
 	case LOCAL_HBM_OFF_TO_LLPM:
 		DISP_INFO("LOCAL_HBM_OFF_TO_LLPM\n");
 		mi_cfg->dimming_state = STATE_DIM_BLOCK;
 		panel->mi_cfg.panel_state = PANEL_STATE_DOZE_LOW;
-		rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_LOCAL_HBM_OFF_TO_LLPM);
+		rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_LOCAL_HBM_OFF_TO_LLPM, false);
 		break;
 	default:
 		DISP_ERROR("invalid local hbm value\n");
@@ -3954,7 +3950,7 @@ static int mi_dsi_panel_aod_to_normal_optimize_locked(struct dsi_panel *panel,
 		switch (mi_cfg->doze_brightness) {
 		case DOZE_BRIGHTNESS_HBM:
 			DISP_INFO("enter DOZE HBM NOLP\n");
-			rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_DOZE_HBM_NOLP);
+			rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_DOZE_HBM_NOLP, false);
 			if (rc) {
 				DISP_ERROR("[%s] failed to send MI_DOZE_HBM_NOLP cmd, rc=%d\n",
 					panel->type, rc);
@@ -3969,7 +3965,7 @@ static int mi_dsi_panel_aod_to_normal_optimize_locked(struct dsi_panel *panel,
 			break;
 		case DOZE_BRIGHTNESS_LBM:
 			DISP_INFO("enter DOZE LBM NOLP\n");
-			rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_DOZE_LBM_NOLP);
+			rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_DOZE_LBM_NOLP, false);
 			if (rc) {
 				DISP_ERROR("[%s] failed to send MI_DOZE_LBM_NOLP cmd, rc=%d\n",
 					panel->type, rc);
@@ -3979,7 +3975,7 @@ static int mi_dsi_panel_aod_to_normal_optimize_locked(struct dsi_panel *panel,
 				if (mi_get_panel_id_by_dsi_panel(panel) == M2_PANEL_PA)
 					mi_cfg->is_em_cycle_16_pulse = true;
 				if (mi_get_panel_id_by_dsi_panel(panel) == N11_PANEL_PA) {
-					dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_32PULSE_NO51);
+					dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_32PULSE_NO51, false);
 					mi_cfg->is_em_cycle_32_pulse = true;
 					DSI_INFO("DSI_CMD_SET_MI_32PULSE_NO51\n");
 				}
@@ -4012,7 +4008,7 @@ static int mi_dsi_panel_aod_to_normal_optimize_locked(struct dsi_panel *panel,
 				mi_dsi_update_51_mipi_cmd(panel, DSI_CMD_SET_MI_DOZE_HBM,
 					mi_cfg->doze_hbm_dbv_level);
 			}
-			rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_DOZE_HBM);
+			rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_DOZE_HBM, false);
 			if (rc) {
 				DISP_ERROR("[%s] failed to send MI_DOZE_HBM_NOLP cmd, rc=%d\n",
 					panel->type, rc);
@@ -4029,7 +4025,7 @@ static int mi_dsi_panel_aod_to_normal_optimize_locked(struct dsi_panel *panel,
 				mi_dsi_update_51_mipi_cmd(panel, DSI_CMD_SET_MI_DOZE_LBM,
 					mi_cfg->doze_lbm_dbv_level);
 			}
-			rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_DOZE_LBM);
+			rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_DOZE_LBM, false);
 			if (rc) {
 				DISP_ERROR("[%s] failed to send MI_DOZE_LBM_NOLP cmd, rc=%d\n",
 					panel->type, rc);
@@ -4149,7 +4145,7 @@ int mi_dsi_panel_read_peak_hdr_gamma(struct dsi_panel *panel)
 	priv_info = panel->cur_mode->priv_info;
 
 	memset(gamma_data, 0, sizeof(gamma_data));
-	rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_PEAK_GAMMA_READ_PRE);
+	rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_PEAK_GAMMA_READ_PRE, false);
 	if (rc) {
 		DISP_ERROR("[%s] pre read peak hdr gamma  send cmd failed, rc=%d\n", panel->type, rc);
 		goto exit;
@@ -4217,7 +4213,7 @@ int mi_dsi_panel_read_peak_hdr_gamma(struct dsi_panel *panel)
 			gamma_cfg->peak_reg.reg_B8[(i - 68) * 2 + 1] = gamma_data_half & 0xFF;
 		}
 	}
-	rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_PEAK_GAMMA_READ_PRE_DISABLE);
+	rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_PEAK_GAMMA_READ_PRE_DISABLE, false);
 	if (rc) {
 		DISP_ERROR("[%s] disable pre read peak hdr gamma  send cmd failed, rc=%d\n", panel->type, rc);
 		goto exit;
@@ -4273,7 +4269,7 @@ int mi_dsi_panel_read_peak_hdr_gamma_N11(struct dsi_panel *panel)
 
 	memset(gamma_data, 0, sizeof(gamma_data));
 	memset(gamma_data1, 0, sizeof(gamma_data1));
-	rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_PEAK_GAMMA_READ_PRE);
+	rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_PEAK_GAMMA_READ_PRE, false);
 	if (rc) {
 		DISP_ERROR("[%s] pre read peak hdr gamma  send cmd failed, rc=%d\n", panel->type, rc);
 		goto exit;
@@ -4312,7 +4308,7 @@ int mi_dsi_panel_read_peak_hdr_gamma_N11(struct dsi_panel *panel)
 			DSI_CMD_SET_MI_PEAK_GAMMA_READ_PRE, info, &reg_BF, sizeof(reg_BF));
 	}
 
-	rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_PEAK_GAMMA_READ_PRE);
+	rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_PEAK_GAMMA_READ_PRE, false);
 	if (rc) {
 		DISP_ERROR("[%s] pre read peak hdr gamma  send cmd failed, rc=%d\n", panel->type, rc);
 		goto exit;
@@ -4344,7 +4340,7 @@ int mi_dsi_panel_read_peak_hdr_gamma_N11(struct dsi_panel *panel)
 		}
 	}
 
-	rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_PEAK_GAMMA_READ_PRE_DISABLE);
+	rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_PEAK_GAMMA_READ_PRE_DISABLE, false);
 	if (rc) {
 		DISP_ERROR("[%s] pre read peak hdr gamma  send cmd failed, rc=%d\n", panel->type, rc);
 		goto exit;
@@ -4542,8 +4538,8 @@ int mi_dsi_panel_cal_send_peak_hdr_gamma(struct dsi_panel *panel)
 		info++;
 	}
 
-	rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_PEAK_GAMMA_READ_PRE);
-	rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_PEAK_GAMMA);
+	rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_PEAK_GAMMA_READ_PRE, false);
+	rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_PEAK_GAMMA, false);
 	if (rc < 0) {
 		DISP_ERROR("[%s] wirte reg faild, rc=%d\n", panel->type, rc);
 	}
@@ -4696,9 +4692,9 @@ int mi_dsi_panel_set_disp_param(struct dsi_panel *panel, struct disp_feature_ctl
 
 			if (mi_cfg->dimming_state != STATE_DIM_BLOCK) {
 				if (ctl->feature_val == FEATURE_ON )
-					rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_DIMMINGON);
+					rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_DIMMINGON, false);
 				else
-					rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_DIMMINGOFF);
+					rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_DIMMINGOFF, false);
 				mi_cfg->feature_val[DISP_FEATURE_DIMMING] = ctl->feature_val;
 			} else {
 				DISP_INFO("skip dimming %s\n", ctl->feature_val ? "on" : "off");
@@ -4711,15 +4707,15 @@ int mi_dsi_panel_set_disp_param(struct dsi_panel *panel, struct disp_feature_ctl
 		mi_cfg->feature_val[DISP_FEATURE_HBM] = ctl->feature_val;
 #ifdef DISPLAY_FACTORY_BUILD
 		if (ctl->feature_val == FEATURE_ON) {
-			rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_HBM_FOD_ON);
+			rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_HBM_FOD_ON, false);
 			mi_cfg->dimming_state = STATE_DIM_BLOCK;
 		} else {
 			mi_dsi_update_51_mipi_cmd(panel, DSI_CMD_SET_MI_HBM_FOD_OFF,
 					mi_cfg->last_bl_level);
-			rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_HBM_FOD_OFF);
+			rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_HBM_FOD_OFF, false);
 			mi_cfg->dimming_state = STATE_DIM_RESTORE;
 			if (mi_cfg->disable_ic_dimming) {
-				rc  |= dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_DIMMINGOFF);
+				rc  |= dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_DIMMINGOFF, false);
 			}
 		}
 #else
@@ -4729,13 +4725,13 @@ int mi_dsi_panel_set_disp_param(struct dsi_panel *panel, struct disp_feature_ctl
 				dsi_panel_send_em_cycle_setting(panel,2047);
 				mi_dsi_update_hbm_cmd_53reg(panel,DSI_CMD_SET_MI_HBM_ON);
 				panel->mi_cfg.last_bl_level = 2047;
-				rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_HBM_ON);
+				rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_HBM_ON, false);
 				mi_cfg->dimming_state = STATE_DIM_BLOCK;
 			} else {
 				panel->mi_cfg.last_bl_level = 2047;
 				mi_dsi_update_51_mipi_cmd(panel, DSI_CMD_SET_MI_HBM_OFF, 2047);
 				mi_dsi_update_hbm_cmd_53reg(panel,DSI_CMD_SET_MI_HBM_OFF);
-				rc  = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_HBM_OFF);
+				rc  = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_HBM_OFF, false);
 				mi_cfg->dimming_state = STATE_DIM_RESTORE;
 			}
 		}
@@ -4745,12 +4741,12 @@ int mi_dsi_panel_set_disp_param(struct dsi_panel *panel, struct disp_feature_ctl
 		break;
 	case DISP_FEATURE_HBM_FOD:
 		if (ctl->feature_val == FEATURE_ON) {
-			rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_HBM_FOD_ON);
+			rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_HBM_FOD_ON, false);
 			mi_cfg->dimming_state = STATE_DIM_BLOCK;
 		} else {
 			mi_dsi_update_51_mipi_cmd(panel, DSI_CMD_SET_MI_HBM_FOD_OFF,
 					mi_cfg->last_bl_level);
-			rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_HBM_FOD_OFF);
+			rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_HBM_FOD_OFF, false);
 			mi_cfg->dimming_state = STATE_DIM_RESTORE;
 		}
 		mi_cfg->feature_val[DISP_FEATURE_HBM_FOD] = ctl->feature_val;
@@ -4760,25 +4756,25 @@ int mi_dsi_panel_set_disp_param(struct dsi_panel *panel, struct disp_feature_ctl
 		if (dsi_panel_initialized(panel) &&
 			is_aod_brightness(ctl->feature_val)) {
 			if (ctl->feature_val == DOZE_BRIGHTNESS_HBM)
-				rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_DOZE_HBM);
+				rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_DOZE_HBM, false);
 			else
-				rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_DOZE_LBM);
+				rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_DOZE_LBM, false);
 		} else {
-			rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_NOLP);
+			rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_NOLP, false);
 			dsi_panel_update_backlight(panel, mi_cfg->last_bl_level);
 		}
 #else
 		if (is_aod_and_panel_initialized(panel) &&
 			is_aod_brightness(ctl->feature_val)) {
 			if (ctl->feature_val == DOZE_BRIGHTNESS_HBM) {
-				rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_DOZE_HBM);
+				rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_DOZE_HBM, false);
 			} else {
-				rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_DOZE_LBM);
+				rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_DOZE_LBM, false);
 			}
 		} else {
 			if (!mi_dsi_panel_new_aod(panel)) {
 				mi_dsi_update_nolp_cmd_B2reg(panel, DSI_CMD_SET_NOLP);
-				rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_NOLP);
+				rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_NOLP, false);
 			}
 		}
 #endif
@@ -4794,7 +4790,7 @@ int mi_dsi_panel_set_disp_param(struct dsi_panel *panel, struct disp_feature_ctl
 			if (ctl->feature_val >= 0 &&
 				ctl->feature_val <= panel->bl_config.bl_max_level) {
 				mi_cfg->in_fod_calibration = true;
-				rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_DIMMINGOFF);
+				rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_DIMMINGOFF, false);
 				dsi_panel_update_backlight(panel, ctl->feature_val);
 				mi_cfg->dimming_state = STATE_NONE;
 			} else {
@@ -4811,13 +4807,13 @@ int mi_dsi_panel_set_disp_param(struct dsi_panel *panel, struct disp_feature_ctl
 					mi_cfg->last_bl_level);
 			mi_dsi_update_51_mipi_cmd(panel, DSI_CMD_SET_MI_HBM_FOD_OFF,
 					mi_cfg->last_bl_level);
-			rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_HBM_FOD_OFF);
+			rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_HBM_FOD_OFF, false);
 			mi_cfg->dimming_state = STATE_DIM_RESTORE;
 			mi_cfg->in_fod_calibration = false;
 		} else {
 			mi_cfg->in_fod_calibration = true;
 			mi_cfg->dimming_state = STATE_DIM_BLOCK;
-			rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_HBM_FOD_ON);
+			rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_HBM_FOD_ON, false);
 		}
 		mi_cfg->feature_val[DISP_FEATURE_FOD_CALIBRATION_HBM] = ctl->feature_val;
 		break;
@@ -4829,16 +4825,16 @@ int mi_dsi_panel_set_disp_param(struct dsi_panel *panel, struct disp_feature_ctl
 				if (mi_get_panel_id_by_dsi_panel(panel) == M1_PANEL_PA)
 					mi_dsi_update_timing_switch_and_flat_mode_cmd(panel, DSI_CMD_SET_MI_FLAT_MODE_ON);
 
-				rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_FLAT_MODE_ON);
-				rc |= dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_FLAT_MODE_SEC_ON);
+				rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_FLAT_MODE_ON, false);
+				rc |= dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_FLAT_MODE_SEC_ON, false);
 			}
 			else {
 				DISP_INFO("flat mode off\n");
 				if (mi_get_panel_id_by_dsi_panel(panel) == M1_PANEL_PA)
 					mi_dsi_update_timing_switch_and_flat_mode_cmd(panel, DSI_CMD_SET_MI_FLAT_MODE_OFF);
 
-				rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_FLAT_MODE_OFF);
-				rc |= dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_FLAT_MODE_SEC_OFF);
+				rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_FLAT_MODE_OFF, false);
+				rc |= dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_FLAT_MODE_SEC_OFF, false);
 			}
 			mi_disp_feature_event_notify_by_type(mi_get_disp_id(panel->type),
 				MI_DISP_EVENT_FLAT_MODE, sizeof(ctl->feature_val), ctl->feature_val);
@@ -4866,7 +4862,7 @@ int mi_dsi_panel_set_disp_param(struct dsi_panel *panel, struct disp_feature_ctl
 			DSI_INFO("[%s] close peak mode because lhbm change backlight\n", panel->type);
 			mi_cfg->feature_val[DISP_FEATURE_PEAK_HDR_MODE] = false;
 			mi_dsi_update_timing_switch_and_flat_mode_cmd(panel, DSI_CMD_SET_MI_FLAT_MODE_OFF);
-			dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_FLAT_MODE_OFF);
+			dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_FLAT_MODE_OFF, false);
 		}
 		rc = mi_dsi_panel_set_lhbm_fod_locked(panel, ctl);
 		mi_cfg->feature_val[DISP_FEATURE_LOCAL_HBM] = ctl->feature_val;
@@ -4951,7 +4947,7 @@ int mi_dsi_panel_set_disp_param(struct dsi_panel *panel, struct disp_feature_ctl
 		mi_cfg->feature_val[DISP_FEATURE_PEAK_HDR_MODE] = ctl->feature_val;
 		if (mi_get_panel_id_by_dsi_panel(panel) == M1_PANEL_PA)
 			mi_dsi_update_timing_switch_and_flat_mode_cmd(panel, DSI_CMD_SET_MI_FLAT_MODE_OFF);
-		rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_FLAT_MODE_OFF);
+		rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_FLAT_MODE_OFF, false);
 		break;
 	case DISP_FEATURE_POWERSTATUS:
 		DISP_DEBUG("power get:%d, last power mode = %d\n", ctl->feature_val, panel->power_mode);
@@ -5241,7 +5237,7 @@ int dsi_panel_send_em_cycle_setting(struct dsi_panel *panel, u32 bl_lvl)
 				return rc;
 			}
 			rc = mi_dsi_update_em_cycle_cmd(panel,DSI_CMD_SET_MI_PANEL_EM_CYCLE_16PULSE_ON,bl_lvl);
-			rc |= dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_PANEL_EM_CYCLE_16PULSE_ON);
+			rc |= dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_PANEL_EM_CYCLE_16PULSE_ON, false);
 			mi_cfg->is_em_cycle_16_pulse = true;
 			if (rc) {
 				DISP_ERROR("[%s] failed to send EM_CYCLE_16PULSE_ON cmds, bl_lvl[%d],rc=%d\n",
@@ -5253,7 +5249,7 @@ int dsi_panel_send_em_cycle_setting(struct dsi_panel *panel, u32 bl_lvl)
 			}
 			if (panel->cur_mode->timing.refresh_rate == 120) {
 				mi_dsi_update_em_cycle_cmd(panel,DSI_CMD_SET_TIMING_SWITCH,bl_lvl);
-				rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_TIMING_SWITCH);
+				rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_TIMING_SWITCH, false);
 				if (rc) {
 					DISP_ERROR("[%s] failed to send DSI_CMD_SET_TIMING_SWITCH cmds[120hz], bl_lvl[%d],rc=%d\n",
 						panel->name, bl_lvl, rc);
@@ -5267,7 +5263,7 @@ int dsi_panel_send_em_cycle_setting(struct dsi_panel *panel, u32 bl_lvl)
 		} else if (bl_lvl > mi_cfg->panel_1920pwm_dbv_threshold && mi_cfg->is_em_cycle_16_pulse) {
 			mi_cfg->is_em_cycle_16_pulse = false;
 			rc = mi_dsi_update_em_cycle_cmd(panel,DSI_CMD_SET_MI_PANEL_EM_CYCLE_16PULSE_OFF,bl_lvl);
-			rc |= dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_PANEL_EM_CYCLE_16PULSE_OFF);
+			rc |= dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_PANEL_EM_CYCLE_16PULSE_OFF, false);
 			if (rc) {
 				DISP_ERROR("[%s] failed to send EM_CYCLE_16PULSE_OFF cmds, bl_lvl[%d], rc=%d\n",
                                                 panel->name, bl_lvl, rc);
@@ -5278,7 +5274,7 @@ int dsi_panel_send_em_cycle_setting(struct dsi_panel *panel, u32 bl_lvl)
 			}
 			if (panel->cur_mode->timing.refresh_rate == 120) {
 				mi_dsi_update_em_cycle_cmd(panel,DSI_CMD_SET_TIMING_SWITCH,bl_lvl);
-				rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_TIMING_SWITCH);
+				rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_TIMING_SWITCH, false);
 				if (rc) {
 					DISP_ERROR("[%s] failed to send DSI_CMD_SET_TIMING_SWITCH cmds[120hz], bl_lvl[%d],rc=%d\n",
 						panel->name, bl_lvl, rc);
@@ -5327,7 +5323,7 @@ int dsi_panel_send_em_cycle_setting_N11(struct dsi_panel *panel, u32 bl_lvl)
 		}
 
 		if (bl_lvl <= mi_cfg->panel_3840pwm_dbv_threshold && !mi_cfg->is_em_cycle_32_pulse) {
-			rc |= dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_32PULSE);
+			rc |= dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_32PULSE, false);
 			mi_cfg->is_em_cycle_32_pulse = true;
 			if (rc) {
 				DISP_ERROR("[%s] DSI_CMD_SET_MI_32PULSE rc = %d, bl_lvl[%d]\n",
@@ -5339,7 +5335,7 @@ int dsi_panel_send_em_cycle_setting_N11(struct dsi_panel *panel, u32 bl_lvl)
 			}
 		} else if (bl_lvl > mi_cfg->panel_3840pwm_dbv_threshold && mi_cfg->is_em_cycle_32_pulse) {
 			mi_cfg->is_em_cycle_32_pulse = false;
-			rc |= dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_16PULSE);
+			rc |= dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_16PULSE, false);
 			if (rc) {
 				DISP_ERROR("[%s] DSI_CMD_SET_MI_16PULSE rc = %d, bl_lvl[%d]\n",
 						panel->name, rc, bl_lvl);
@@ -5561,7 +5557,7 @@ int mi_dsi_panel_vrr_set_by_dbv(struct dsi_panel *panel, u32 bl_lvl)
 	}
 
 	if ((mi_cfg->skip_source_type != skip_source_type) && (skip_source_type != DSI_CMD_SET_MAX)) {
-		rc = dsi_panel_tx_cmd_set(panel, skip_source_type);
+		rc = dsi_panel_tx_cmd_set(panel, skip_source_type, false);
 		if (rc) {
 			DISP_ERROR("(%s) send  cmds(%s) failed! bl_lvl(%d),rc(%d)\n",
 					panel->name, cmd_set_prop_map[skip_source_type], bl_lvl, rc);
@@ -5573,7 +5569,7 @@ int mi_dsi_panel_vrr_set_by_dbv(struct dsi_panel *panel, u32 bl_lvl)
 	}
 
 	if ((mi_cfg->dbi_bwg_type != dbi_bwg_type) && (dbi_bwg_type != DSI_CMD_SET_MAX)) {
-		rc = dsi_panel_tx_cmd_set(panel, dbi_bwg_type);
+		rc = dsi_panel_tx_cmd_set(panel, dbi_bwg_type, false);
 		if (rc) {
 			DISP_ERROR("(%s) send  cmds(%s) failed! bl_lvl(%d),rc(%d)\n",
 					panel->name, cmd_set_prop_map[dbi_bwg_type], bl_lvl, rc);
@@ -5608,7 +5604,7 @@ int mi_dsi_panel_set_3dlut_temperature_compensation(struct dsi_panel *panel,
 
 	DISP_INFO("level : 0x%02X \n", level);
 	if (build_id == 0x80 && (set_lutcmd_booton || force_update)) {
-		rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_TEMPERATURE_CODE);
+		rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_TEMPERATURE_CODE, false);
 		set_lutcmd_booton = false;
 	}
 
@@ -5618,13 +5614,13 @@ int mi_dsi_panel_set_3dlut_temperature_compensation(struct dsi_panel *panel,
 	}
 
 	if (level == 0x01) {
-		rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_TEMPERATURE_LUT3);
+		rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_TEMPERATURE_LUT3, false);
 	} else if (level == 0x20) {
-		rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_TEMPERATURE_LUT2);
+		rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_TEMPERATURE_LUT2, false);
 	} else if (level == 0x40) {
-		rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_TEMPERATURE_LUT1);
+		rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_TEMPERATURE_LUT1, false);
 	} else if (level == 0x80) {
-		rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_TEMPERATURE_LUTOFF);
+		rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_TEMPERATURE_LUTOFF, false);
 	}
 	return rc;
 }
@@ -5670,7 +5666,7 @@ int mi_dsi_panel_set_nolp_locked(struct dsi_panel *panel)
 	}
 
 	mi_dsi_update_51_mipi_cmd(panel, DSI_CMD_SET_NOLP, update_bl);
-	rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_NOLP);
+	rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_NOLP, false);
 
 	if (mi_get_panel_id_by_dsi_panel(panel) == M2_PANEL_PA)
 		panel->mi_cfg.is_em_cycle_16_pulse = true;

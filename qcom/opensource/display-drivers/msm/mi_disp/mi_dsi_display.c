@@ -279,13 +279,13 @@ static ssize_t mi_dsi_display_set_dsi_porch_rw_real(void *display,
 	host_mode = &dsi_ctrl->host_config.video_timing;
 	mi_dsi_display_set_vdo_timing(host_mode, type, value);
 	if (dsi_ctrl->host_config.panel_mode == DSI_OP_CMD_MODE) {
-		dsi_ctrl->hw.ops.setup_cmd_stream(&dsi_ctrl->hw,
+		dsi_ctrl->hw.ops.setup_cmd_stream[MSM_DISP_OP_HWIO](&dsi_ctrl->hw,
 				&dsi_ctrl->host_config.video_timing,
 				&dsi_ctrl->host_config.common_config,
 				0x0,
 				&dsi_ctrl->roi);
 	} else {
-		dsi_ctrl->hw.ops.set_video_timing(&dsi_ctrl->hw, host_mode);
+		dsi_ctrl->hw.ops.set_video_timing[MSM_DISP_OP_HWIO](&dsi_ctrl->hw, &dsi_ctrl->host_config);
 	}
 	mutex_unlock(&dsi_ctrl->ctrl_lock);
 
@@ -623,7 +623,7 @@ int mi_dsi_display_read_dsi_cmd(void *display,
 
 	mi_dsi_acquire_wakelock(dsi_display->panel);
 	ret = dsi_display_cmd_receive(dsi_display,
-			ctl->tx_ptr, ctl->tx_len, ctl->rx_ptr, ctl->rx_len);
+			ctl->tx_ptr, ctl->tx_len, ctl->rx_ptr, ctl->rx_len, NULL);
 	mi_dsi_release_wakelock(dsi_display->panel);
 
 	return ret;
@@ -830,7 +830,7 @@ static int mi_dsi_display_read_panel_build_id_sub(struct dsi_display *display)
 	cmd = config->sub_id_cmd.cmds[0];
 
 	mutex_lock(&panel->panel_lock);
-	rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_PANEL_BUILD_ID_SUB_WRITE_1);
+	rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_PANEL_BUILD_ID_SUB_WRITE_1, false);
 	if (rc) {
 		DISP_ERROR("[%s] failed to send DSI_CMD_SET_MI_PANEL_BUILD_ID_SUB_WRITE_1 cmds, rc=%d\n",
 		       panel->name, rc);
@@ -844,7 +844,7 @@ static int mi_dsi_display_read_panel_build_id_sub(struct dsi_display *display)
 		DISP_ERROR("[DSI] Display command receive failed, rc=%d\n", rc);
 
 	mutex_lock(&panel->panel_lock);
-	rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_PANEL_BUILD_ID_SUB_WRITE_2);
+	rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_PANEL_BUILD_ID_SUB_WRITE_2, false);
 	if (rc) {
 		DISP_ERROR("[%s] failed to send DSI_CMD_SET_MI_PANEL_BUILD_ID_SUB_WRITE_2 cmds, rc=%d\n",
 			panel->name, rc);
@@ -1249,7 +1249,7 @@ static ssize_t mi_dsi_display_read_ddic_cell_id(struct dsi_display *display,
 
 	if (mi_get_panel_id_by_dsi_panel(display->panel) == PANEL_ID_MAX) {
 		rdlen = 13;
-		rc = dsi_display_cmd_receive(display, cmd, sizeof(cmd), rdbuf, rdlen);
+		rc = dsi_display_cmd_receive(display, cmd, sizeof(cmd), rdbuf, rdlen, NULL);
 		if (rc == rdlen) {
 			count = compose_ddic_cell_id(buf, size, rdbuf, rdlen);
 			DISP_INFO("cell_id = %s\n", buf);

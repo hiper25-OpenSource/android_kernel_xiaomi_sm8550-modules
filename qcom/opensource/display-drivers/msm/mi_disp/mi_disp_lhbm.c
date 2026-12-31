@@ -552,20 +552,20 @@ int mi_disp_update_0size_lhbm_info(struct dsi_panel *dsi_panel){
 
 	if (panel->power_mode == SDE_MODE_DPMS_ON) {
 			if(mi_cfg->lhbm_gxzw && !mi_cfg->lhbm_0size_on && mi_cfg->is_em_cycle_16_pulse && mi_cfg->feature_val[DISP_FEATURE_FP_STATUS] != AUTH_STOP) {
-				dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_LOCAL_HBM_NORMAL_WHITE_1000NIT_PRE);
+				dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_LOCAL_HBM_NORMAL_WHITE_1000NIT_PRE, false);
 				mi_cfg->lhbm_0size_on = true;
 				DISP_INFO("gxzw apper,0 size lhbm on,last_bl_level[%d]\n",mi_cfg->last_bl_level);
 			} else if (!mi_cfg->lhbm_gxzw && mi_cfg->lhbm_0size_on) {
 				if (mi_cfg->is_em_cycle_16_pulse) {
 					mi_dsi_update_em_cycle_cmd(panel, DSI_CMD_SET_MI_LOCAL_HBM_OFF_TO_NORMAL_EM_CYCLE_16PULSE,
 						mi_cfg->last_bl_level);
-					dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_LOCAL_HBM_OFF_TO_NORMAL_EM_CYCLE_16PULSE);
+					dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_LOCAL_HBM_OFF_TO_NORMAL_EM_CYCLE_16PULSE, false);
 					mi_cfg->lhbm_0size_on = false;
 					DISP_INFO("gxzw quit,0 size lhbm off to 16 pulse,last_bl_level[%d]\n",mi_cfg->last_bl_level);
 				} else {
 					mi_dsi_update_em_cycle_cmd(panel, DSI_CMD_SET_MI_LOCAL_HBM_OFF_TO_NORMAL,
 						mi_cfg->last_bl_level);
-					dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_LOCAL_HBM_OFF_TO_NORMAL);
+					dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_LOCAL_HBM_OFF_TO_NORMAL, false);
 					mi_cfg->lhbm_0size_on = false;
 					DISP_INFO("gxzw quit,0 size lhbm off to normal,last_bl_level[%d]\n",mi_cfg->last_bl_level);
 				}
