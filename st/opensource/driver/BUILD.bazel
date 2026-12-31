@@ -1,0 +1,30 @@
+# SPDX-FileCopyrightText: The LineageOS Project
+# SPDX-License-Identifier: GPL-2.0-only
+
+load("//build/kernel/kleaf:kernel.bzl", "ddk_module")
+load(":repo_paths.bzl", "modules_label", "soc_label")
+
+package(default_visibility = ["//visibility:public"])
+
+[
+    ddk_module(
+        name = "kalama_{}_stm_nfc_i2c".format(variant),
+        srcs = [
+            "nfc/st21nfc.c",
+            "nfc/st21nfc.h",
+        ],
+        out = "stm_nfc_i2c.ko",
+        includes = ["nfc"],
+        kernel_build = soc_label("kalama_{}_base_kernel".format(variant)),
+        deps = [
+            soc_label("all_headers"),
+            modules_label("qcom/opensource/securemsm-kernel:smcinvoke_kernel_headers"),
+            modules_label("qcom/opensource/securemsm-kernel:kalama_{}_smcinvoke_dlkm".format(variant)),
+        ],
+        copts = [
+            "-Wno-misleading-indentation",
+            "-Wno-missing-prototypes",
+        ],
+    )
+    for variant in ["perf", "consolidate"]
+]
